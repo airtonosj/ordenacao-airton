@@ -88,6 +88,9 @@ int main(void) {
     testaMetricas("selection", "{5,1,4,2,8}", selectionSort, base, 5, 10, 2);
     testaMetricas("selection", "ordenado", selectionSort, ordenado, 5, 10, 0);
 
+    //merge tudo
+    testaAlgoritmo("merge", mergeSort);
+
     
     if (falhas > 0) {
         printf("\n%d teste(s) falharam\n", falhas);
