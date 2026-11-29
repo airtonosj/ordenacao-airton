@@ -1,6 +1,6 @@
-# Ordenação em C — Airton Junior
+# Ordenação em C
 
-**Integrantes:** Airton Junior · **Turma:** (a preencher)
+**Integrantes:** Airton Junior, José Mauro · **Turma:** (a preencher)
 **Repositório:** https://github.com/airtonosj/ordenacao-airton
 
 ## Sobre o projeto
