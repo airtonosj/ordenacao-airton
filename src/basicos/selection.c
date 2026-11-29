@@ -5,7 +5,7 @@
 void selectionSort(int v[], int n, Metricas *m) {
     for (int i = 0; i < n - 1; i++) { //para i = 0, até i<n-1, some 1 a i
         int minIndex = i; // assume que o menor elemento é o primeiro da sublista não ordenada
-        for (int j = i + 1; j < n; j++) { // para j=i+1 até j<n, some 1 a j
+        for (int j = i + 1; j < n;   j++) { // para j=i+1 até j<n, some 1 a j
             m->comparacoes++;
             if (v[j] < v[minIndex]) { // verifica se o elemento atual é menor que o menor encontrado
                 minIndex = j; // atualiza o índice do menor elemento

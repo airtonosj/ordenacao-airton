@@ -6,7 +6,7 @@
 typedef void (*SortFn)(int[], int, Metricas *);
 
 static int falhas = 0;
-
+        
 static int estaOrdenado(const int v[], int n) {
     for (int i = 1; i < n; i++)
         if (v[i - 1] > v[i]) return 0;
@@ -76,12 +76,19 @@ static void testaMetricas(const char *alg, const char *caso, SortFn fn,
 int main(void) {
     int base[]     = {5, 1, 4, 2, 8};
     int ordenado[] = {1, 2, 3, 4, 5};
-
+    
+    //bubbleshorts
     testaAlgoritmo("bubble", bubbleSort);
     testaMetricas("bubble", "{5,1,4,2,8}", bubbleSort, base, 5, 9, 4);
     testaMetricas("bubble", "ordenado", bubbleSort, ordenado, 5, 4, 0);
     /* TODO: adicione aqui as chamadas dos demais algoritmos, à medida que os implementar */
+    
+    //selection (um bolhas sofisticado)
+    testaAlgoritmo("selection", selectionSort);
+    testaMetricas("selection", "{5,1,4,2,8}", selectionSort, base, 5, 10, 2);
+    testaMetricas("selection", "ordenado", selectionSort, ordenado, 5, 10, 0);
 
+    
     if (falhas > 0) {
         printf("\n%d teste(s) falharam\n", falhas);
         return 1;               /* código de saída != 0: o make test também falha */
