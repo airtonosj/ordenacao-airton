@@ -91,10 +91,14 @@ int main(void) {
     //merge tudo
     testaAlgoritmo("merge", mergeSort);
 
-    
+    // insertion sort
    testaAlgoritmo("insertion", insertionSort);
     testaMetricas("insertion", "{5,1,4,2,8}", insertionSort, base, 5, 7, 4);
     testaMetricas("insertion", "ordenado", insertionSort, ordenado, 5, 4, 0);
+
+    // quick sort
+    testaAlgoritmo("quick", quickSort);
+
     if (falhas > 0) {
         printf("\n%d teste(s) falharam\n", falhas);
         return 1;               /* código de saída != 0: o make test também falha */
