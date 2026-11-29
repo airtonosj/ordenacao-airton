@@ -99,6 +99,9 @@ int main(void) {
     // quick sort
     testaAlgoritmo("quick", quickSort);
 
+    // heap sort
+    testaAlgoritmo("heap", heapSort);
+
     if (falhas > 0) {
         printf("\n%d teste(s) falharam\n", falhas);
         return 1;               /* código de saída != 0: o make test também falha */
