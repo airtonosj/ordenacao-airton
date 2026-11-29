@@ -23,6 +23,11 @@ TEST_TARGET = test_basic
 COV_TARGET = test_cov
 COV_FLAGS = --coverage -O0 -g
 
+PROF_TARGET = sort_profile
+PROF_FLAGS = -pg -g -O0
+PROF_N = 1000000
+PROF_ALG = merge
+
 all: $(TARGET)
 
 $(TARGET): $(OBJS)
@@ -48,10 +53,20 @@ coverage: $(COV_TARGET)
 	./$(COV_TARGET)
 	gcov -b $(COV_TARGET)-*.gcno
 
+$(PROF_TARGET): $(SRCS)
+	$(CC) $(WARN) $(PROF_FLAGS) -o $@ $(SRCS)
+
+# gprof no Windows/MinGW: o executavel tem extensao .exe
+profile: $(PROF_TARGET)
+	rm -f gmon.out
+	./$(PROF_TARGET) $(PROF_N) $(PROF_ALG)
+	gprof ./$(PROF_TARGET).exe gmon.out
+
 clean:
 	rm -f $(TARGET) $(TEST_TARGET) $(ALL_OBJS) $(ALL_OBJS:.o=.d)
 	rm -f $(COV_TARGET) $(COV_TARGET)-*.gcno $(COV_TARGET)-*.gcda *.gcov
+	rm -f $(PROF_TARGET) gmon.out
 
-.PHONY: all test clean cppcheck coverage
+.PHONY: all test clean cppcheck coverage profile
 
 -include $(ALL_OBJS:.o=.d)
