@@ -7,7 +7,7 @@ static void intercala(int v[], int aux[], int esq, int meio, int dir, Metricas *
     int i = esq; //anda na metade da esq. do vetor
     int j = meio +1; // meio, anda na metade direita do vetor
     int k = esq; // direita obviamente, onde vai o aux
-    int naoUsado = 0;
+
     //enquanto as duas metades tiverem elementos, copie o menor dos dois
     while (i <= meio && j <= dir) {
         m->comparacoes++;
