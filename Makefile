@@ -20,6 +20,9 @@ ALL_OBJS = $(sort $(OBJS) $(TEST_OBJS))
 TARGET = sort_main
 TEST_TARGET = test_basic
 
+COV_TARGET = test_cov
+COV_FLAGS = --coverage -O0 -g
+
 all: $(TARGET)
 
 $(TARGET): $(OBJS)
@@ -37,9 +40,18 @@ test: $(TEST_TARGET)
 cppcheck:
 	$(CPPCHECK) $(CPPCHECK_FLAGS) src tests
 
+$(COV_TARGET): $(TEST_SRCS)
+	$(CC) $(WARN) $(COV_FLAGS) -o $@ $(TEST_SRCS)
+
+coverage: $(COV_TARGET)
+	rm -f $(COV_TARGET)-*.gcda *.gcov
+	./$(COV_TARGET)
+	gcov -b $(COV_TARGET)-*.gcno
+
 clean:
 	rm -f $(TARGET) $(TEST_TARGET) $(ALL_OBJS) $(ALL_OBJS:.o=.d)
+	rm -f $(COV_TARGET) $(COV_TARGET)-*.gcno $(COV_TARGET)-*.gcda *.gcov
 
-.PHONY: all test clean cppcheck
+.PHONY: all test clean cppcheck coverage
 
 -include $(ALL_OBJS:.o=.d)
