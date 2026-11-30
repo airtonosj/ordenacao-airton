@@ -59,7 +59,7 @@ int main(int argc, char *argv[]) {
         clock_t fim = clock();
 
         double ms = 1000.0 * (double)(fim - ini) / CLOCKS_PER_SEC;
-        printf("%-10s n=%d  tempo=%.3f ms  comparações=%lu  trocas=%lu\n",
+        printf("%-10s n=%d  tempo=%.3f ms  comparações=%llu  trocas=%llu\n",
                ALGS[k].nome, n, ms, m.comparacoes, m.trocas);
     }
 

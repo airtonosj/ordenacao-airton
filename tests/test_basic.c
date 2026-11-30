@@ -55,7 +55,7 @@ static void testaAlgoritmo(const char *nome, SortFn fn) {
 
 /* Confere as comparações e trocas/movimentações esperadas para um vetor conhecido */
 static void testaMetricas(const char *alg, const char *caso, SortFn fn,
-                          const int orig[], int n, unsigned long comp, unsigned long mov) {
+                          const int orig[], int n, unsigned long long comp, unsigned long long mov) {
     int *v = malloc((size_t)n * sizeof(int));
     if (v == NULL) { fprintf(stderr, "falta de memória\n"); exit(2); }
     for (int i = 0; i < n; i++) v[i] = orig[i];
@@ -66,7 +66,7 @@ static void testaMetricas(const char *alg, const char *caso, SortFn fn,
     int ok = (m.comparacoes == comp && m.trocas == mov);
     printf("%-7s  %-10s métricas %s\n", ok ? "PASSOU" : "FALHOU", alg, caso);
     if (!ok) {
-        printf("         esperado comp=%lu mov=%lu, obtido comp=%lu mov=%lu\n",
+        printf("         esperado comp=%llu mov=%llu, obtido comp=%llu mov=%llu\n",
                comp, mov, m.comparacoes, m.trocas);
         falhas++;
     }

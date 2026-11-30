@@ -1,1 +1,108 @@
-O cppcheck detectou corretamente uma variável não utilizada inserida em intercala ([unreadVariable]), confirmando que a análise alcança o código do projeto. Entretanto, ao remover temporariamente o free(aux) de mergeSort, nenhum vazamento foi reportado: como aux é passado para ordena e intercala, o ponteiro escapa do escopo analisado e a checagem de vazamento, que é local, não consegue concluir nada. Isso mostra que a análise estática é complementar — não substitui inspeção manual nem os testes.
+# Análise estática com cppcheck
+
+## Ferramenta
+
+**Cppcheck 2.22.0**, instalado via MSYS2 (ambiente UCRT64), executado no Windows.
+
+O cppcheck é um analisador estático: ele lê o código-fonte sem executá-lo e procura
+padrões suspeitos que o compilador não reporta, como variáveis não utilizadas,
+vazamentos de memória, desvios de índice, laços sem efeito e construções que se
+comportam de forma diferente em outras plataformas.
+
+## Como reproduzir
+
+```bash
+make cppcheck
+```
+
+O alvo do Makefile expande para:
+
+```bash
+cppcheck --enable=warning,style,performance,portability \
+         --std=c11 --inline-suppr \
+         --suppress=missingIncludeSystem --quiet src tests
+```
+
+## Escopo
+
+Todos os arquivos `.c` do projeto:
+
+- `src/basicos/` — bubble, selection, insertion
+- `src/avancados/` — merge, quick, heap
+- `src/main.c` — programa de medição
+- `tests/test_basic.c` — testes automatizados
+
+## Flags utilizadas
+
+| Flag | Motivo |
+|---|---|
+| `--enable=warning,style,performance,portability` | Ativa as quatro categorias de análise. Sem isso o cppcheck só verifica o conjunto mínimo. |
+| `--std=c11` | Analisa com o mesmo padrão usado na compilação (`-std=c11` no Makefile), evitando avisos sobre sintaxe que o projeto não usa. |
+| `--inline-suppr` | Permite silenciar um achado específico com um comentário no próprio código, caso apareça um falso positivo justificado. |
+| `--suppress=missingIncludeSystem` | Ignora a ausência dos headers do sistema (`stdio.h`, `stdlib.h`), que o cppcheck não localiza sozinho no MSYS2. Sem isso, cada `#include` geraria um aviso inútil. |
+| `--quiet` | Mostra apenas os achados, sem a barra de progresso — a saída fica limpa para colar no relatório. |
+
+### O que cada categoria procura
+
+| Categoria | Exemplos |
+|---|---|
+| `warning` | vazamento de memória, variável usada antes de inicializar, `return` ausente, desvio de índice |
+| `style` | variável não utilizada, condição redundante, função `static` nunca chamada, atribuição sem efeito |
+| `performance` | passagem de struct por valor sem necessidade, cópia evitável em laço |
+| `portability` | tipos com tamanho diferente entre plataformas, deslocamento de bits em tipo com sinal |
+
+## Resultado
+
+```
+cppcheck --enable=warning,style,performance,portability --std=c11 --inline-suppr --suppress=missingIncludeSystem --quiet src tests
+```
+
+**Nenhum achado.** A saída contém apenas a linha do comando executado pelo `make`
+e o código de retorno é 0. Isso significa que, nas quatro categorias ativadas, o
+analisador não encontrou nenhum padrão suspeito nos seis algoritmos, no `main.c`
+nem nos testes.
+
+## Validação da ferramenta
+
+Saída vazia levanta uma dúvida legítima: a ferramenta realmente leu o código? Foram
+feitos dois experimentos para responder.
+
+**1. Variável não utilizada (detectada).** Foi inserida temporariamente a linha
+`int naoUsado = 0;` dentro de `intercala`, em `merge.c`:
+
+```
+src\avancados\merge.c:10:18: style: Variable 'naoUsado' is assigned a value that is never used. [unreadVariable]
+```
+
+O achado foi reportado com arquivo, linha, coluna, categoria e identificador da
+regra, confirmando que a análise alcança o código do projeto. A linha foi removida
+em seguida.
+
+**2. Vazamento de memória (não detectado).** Foi comentada temporariamente a linha
+`free(aux);` de `mergeSort`, criando um vazamento real. O cppcheck não reportou
+nada, nem com `--enable=all` nem com `--check-level=exhaustive`.
+
+A explicação está no fluxo do ponteiro: `aux` é passado para `ordena`, que é
+recursiva e o repassa para `intercala`. A partir do momento em que o ponteiro
+**escapa** para outra função, o cppcheck não consegue mais afirmar se ele será
+liberado ou armazenado adiante, e a verificação de vazamento — que é local — não
+conclui nada. No experimento de controle, em que o `malloc` e o `free` ficam na
+mesma função e o ponteiro não escapa, o mesmo erro é detectado corretamente.
+
+Essa segunda observação é o resultado mais útil dos dois testes: ela mostra o
+**limite** da ferramenta, e não uma falha do código.
+
+## Conclusão
+
+O cppcheck não encontrou problemas no projeto. Ele cobre erros prováveis, más
+práticas, custo desnecessário e portabilidade, mas não substitui:
+
+- o **compilador** com `-Wall -Wextra`, que verifica tipos, assinaturas e
+  compatibilidade de formato — foi justamente um aviso desse tipo (`-Wformat`)
+  que orientou a correção do `%lu` para `%llu` descrita em `docs/perfil.md`;
+- os **testes automatizados**, que verificam a corretude do resultado (vetor
+  ordenado e soma preservada), algo que nenhuma análise estática consegue provar;
+- a **inspeção manual**, como mostrou o caso do vazamento que escapou da análise.
+
+As três ferramentas são complementares: cppcheck (estático), compilador
+(contratos) e testes (comportamento).
