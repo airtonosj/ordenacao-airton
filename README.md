@@ -47,7 +47,9 @@ atualiza os contadores da estrutura `Metricas`.
 ## Como compilar e executar
 
 Requisitos: `gcc`, `make` (MSYS2, ambiente UCRT64, no Windows) e, para os alvos de
-análise, `cppcheck` e `gcov`/`gprof`.
+análise, `cppcheck` e `gcov`/`gprof`. Os comandos abaixo devem ser executados no
+terminal **MSYS2 UCRT64**: fora dele, o `gcc` pode não encontrar uma pasta temporária
+gravável (erro `Cannot create temporary file in C:\WINDOWS\`).
 
 | Comando | O que faz |
 |---|---|
@@ -129,8 +131,9 @@ encontrado nos contadores, está em [`docs/perfil.md`](docs/perfil.md).
 
 Os testes cobrem vetor aleatório, já ordenado, invertido, com duplicatas, com
 negativos, com um elemento e vazio; e verificam que o resultado está ordenado e que
-a soma dos elementos foi preservada. Casos específicos conferem também as contagens
-exatas de comparações e trocas.
+a soma dos elementos foi preservada. Para bubble, selection e insertion, casos
+específicos (`{5,1,4,2,8}` e vetor já ordenado) conferem também as contagens exatas
+de comparações e trocas.
 
 Relatórios:
 
