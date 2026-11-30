@@ -19,10 +19,14 @@ O alvo do Makefile:
 1. recompila `tests/test_basic.c` e os seis algoritmos com `--coverage -O0 -g`;
 2. apaga contagens antigas (`rm -f test_cov-*.gcda *.gcov`);
 3. executa a suíte de testes;
-4. roda `gcov -b` sobre os arquivos `.gcno` gerados.
+4. roda `gcov -b` sobre os `.gcno` **dos seis algoritmos** e grava o resumo em
+   `docs/gcov/resumo.txt`;
+5. move os relatórios por linha (`bubble.c.gcov`, `selection.c.gcov`,
+   `insertion.c.gcov`, `merge.c.gcov`, `quick.c.gcov`, `heap.c.gcov`) para
+   `docs/gcov/`.
 
-O relatório por linha fica em arquivos `*.gcov` na raiz do projeto (ignorados pelo
-Git), e o resumo é impresso no terminal.
+As saídas brutas ficam versionadas em [`docs/gcov/`](gcov/). O `main.c` e os
+testes não entram na meta de cobertura.
 
 ## Por que compilar de novo com `-O0`
 
@@ -55,20 +59,26 @@ ter percorrido todos os caminhos.
 
 Medição de 30/11/2026, com os seis algoritmos implementados e os 48 testes passando.
 
-| Arquivo | Linhas | Executadas | % | Branches tomados |
-|---|---|---|---|---|
-| `bubble.c` | 14 | 14 | 100,00% | 8/8 |
-| `selection.c` | 13 | 13 | 100,00% | 8/8 |
-| `insertion.c` | 13 | 13 | 100,00% | 6/6 |
-| `merge.c` | 43 | 41 | 95,35% | 17/18 |
-| `quick.c` | 26 | 26 | 100,00% | 8/8 |
-| `heap.c` | 29 | 29 | 100,00% | 14/14 |
-| `test_basic.c` | 69 | 65 | 94,20% | 22/34 |
-| **Total** | **207** | **201** | **97,10%** | |
+Fonte: [`docs/gcov/resumo.txt`](gcov/resumo.txt). Meta do enunciado: **≥ 70%** no
+total dos seis arquivos de algoritmo.
 
-Todos os cinco algoritmos não recursivos e sem alocação dinâmica atingiram 100% das
-linhas e dos desvios. O merge ficou abaixo apenas por causa do tratamento de falha
-de alocação.
+| Arquivo | Cobertura de linhas | Linhas `#####` e motivo |
+|---|---|---|
+| `bubble.c` | 100,00% (14/14) | — |
+| `selection.c` | 100,00% (13/13) | — |
+| `insertion.c` | 100,00% (13/13) | — |
+| `merge.c` | 95,35% (41/43) | 65 e 66: tratamento de falha do `malloc` (ver abaixo) |
+| `quick.c` | 100,00% (26/26) | — |
+| `heap.c` | 100,00% (29/29) | — |
+| **Total (6 algoritmos)** | **98,55% (136/138)** | meta ≥ 70% atingida |
+
+Desvios (`-b`): 100% tomados em todos os arquivos, exceto o merge (17 de 18 — o
+desvio de falha de alocação).
+
+Para referência, o arquivo de testes, fora da meta, tem 94,20% (65/69); com ele, o
+total do projeto é 97,10% (201/207).
+
+O merge ficou abaixo de 100% apenas por causa do tratamento de falha de alocação.
 
 ## Linhas não cobertas e justificativa
 
@@ -99,8 +109,9 @@ uma confirmação de que os testes estão passando.
 
 ## Conclusão
 
-Cobertura de **97,10% das linhas** (201 de 207) e de **100% dos desvios** nos seis
-algoritmos, com exceção de um desvio no merge (falha de alocação).
+Cobertura de **98,55% das linhas** (136 de 138) nos seis algoritmos, bem acima da
+meta de 70%, e de **100% dos desvios**, com exceção de um desvio no merge (falha de
+alocação).
 
 O que esse número garante: todas as instruções dos caminhos normais de execução
 foram exercitadas pelos testes, inclusive os casos de borda (vetor vazio, um

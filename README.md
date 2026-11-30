@@ -40,8 +40,11 @@ atualiza os contadores da estrutura `Metricas`.
 │   └── test_basic.c        testes de corretude e de métricas
 └── docs/
     ├── cppcheck.md         análise estática
+    ├── cppcheck_bruto.txt  saída bruta do cppcheck (vazia = nenhum achado)
     ├── cobertura.md        cobertura de testes com gcov
-    └── perfil.md           perfil de execução e resultados
+    ├── gcov/               resumo.txt + um .gcov por algoritmo
+    ├── perfil.md           perfil de execução e resultados
+    └── perfil_bruto.txt    saída bruta do gprof
 ```
 
 ## Como compilar e executar
@@ -55,9 +58,9 @@ gravável (erro `Cannot create temporary file in C:\WINDOWS\`).
 |---|---|
 | `make` | compila os seis algoritmos e o `main.c`, gerando `sort_main` |
 | `make test` | compila e executa a suíte de testes (`test_basic`) |
-| `make cppcheck` | roda a análise estática em `src/` e `tests/` |
-| `make coverage` | recompila com `--coverage -O0`, executa os testes e gera o relatório do `gcov` |
-| `make profile` | recompila com `-pg` e roda o `gprof` (ver limitação em `docs/perfil.md`) |
+| `make cppcheck` | roda a análise estática em `src/` e `tests/` e grava `docs/cppcheck_bruto.txt` |
+| `make coverage` | recompila com `--coverage -O0`, executa os testes e grava o relatório do `gcov` em `docs/gcov/` |
+| `make profile [N=50000] [ALG=merge]` | recompila com `-pg`, roda o `gprof` e grava `docs/perfil_bruto.txt` (ver limitação em `docs/perfil.md`) |
 | `make clean` | remove binários, objetos e artefatos de cobertura |
 
 Medição de tempo e contagem de métricas:
@@ -126,7 +129,7 @@ encontrado nos contadores, está em [`docs/perfil.md`](docs/perfil.md).
 |---|---|
 | Testes automatizados | 48 verificações, todas passando |
 | Análise estática (cppcheck) | nenhum achado em 4 categorias |
-| Cobertura de linhas (gcov) | 97,10% (201 de 207) |
+| Cobertura de linhas (gcov) | 98,55% nos seis algoritmos (136 de 138; meta ≥ 70%) |
 | Cobertura de desvios | 100% nos seis algoritmos (exceto 1 desvio no merge) |
 
 Os testes cobrem vetor aleatório, já ordenado, invertido, com duplicatas, com
@@ -138,8 +141,20 @@ de comparações e trocas.
 Relatórios:
 
 - [`docs/cppcheck.md`](docs/cppcheck.md) — análise estática e validação da ferramenta
+  (saída bruta: [`docs/cppcheck_bruto.txt`](docs/cppcheck_bruto.txt))
 - [`docs/cobertura.md`](docs/cobertura.md) — cobertura com gcov
+  (saída bruta: [`docs/gcov/`](docs/gcov/))
 - [`docs/perfil.md`](docs/perfil.md) — perfil de execução, resultados e limitações
+  (saída bruta: [`docs/perfil_bruto.txt`](docs/perfil_bruto.txt))
+
+## Warnings
+
+O projeto compila com `-Wall -Wextra -std=c11` **sem nenhum warning**, tanto no
+`sort_main` quanto em `test_basic`. Não há warnings mantidos a justificar.
+
+## Vídeo de defesa
+
+Link do vídeo: (a preencher)
 
 ## Divisão de tarefas
 

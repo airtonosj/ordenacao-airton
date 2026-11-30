@@ -1,0 +1,63 @@
+        -:    0:Source:src/avancados/quick.c
+        -:    1:// Quick Sort: divisão e conquista in-place utilizando o esquema de partição de Lomuto
+        -:    2:#include "../algoritmos.h"
+        -:    3:
+        -:    4:/* 
+        -:    5: * particiona: Organiza o subvetor v[inicio..fim] colocando o pivô na posição correta.
+        -:    6: * Todos os elementos menores ou iguais ao pivô vão para a esquerda, e os maiores para a direita.
+        -:    7: */
+function particiona called 19 returned 100% blocks executed 100%
+       19:    8:static int particiona(int v[], int inicio, int fim, Metricas *m) {
+       19:    9:    int pivo = v[fim];  // Escolhemos o último elemento da sublista como pivô
+       19:   10:    int i = inicio - 1; // Limite da zona dos elementos menores ou iguais ao pivô
+        -:   11:
+       74:   12:    for (int j = inicio; j < fim; j++) {
+branch  0 taken 74%
+branch  1 taken 26% (fallthrough)
+       55:   13:        m->comparacoes++;
+       55:   14:        if (v[j] <= pivo) {
+branch  0 taken 69% (fallthrough)
+branch  1 taken 31%
+       38:   15:            i++;
+        -:   16:            // Desloca o elemento menor/igual para a zona da esquerda
+       38:   17:            int temp = v[i];
+       38:   18:            v[i] = v[j];
+       38:   19:            v[j] = temp;
+       38:   20:            m->trocas++;
+        -:   21:        }
+        -:   22:    }
+        -:   23:
+        -:   24:    // Posiciona o pivô no seu local definitivo (logo após a zona dos menores)
+       19:   25:    int temp = v[i + 1];
+       19:   26:    v[i + 1] = v[fim];
+       19:   27:    v[fim] = temp;
+       19:   28:    m->trocas++;
+        -:   29:
+       19:   30:    return i + 1; // Retorna o índice onde o pivô ficou fixado
+        -:   31:}
+        -:   32:
+        -:   33:// Função recursiva que divide o problema em subproblemas menores
+function quickSortRec called 43 returned 100% blocks executed 100%
+       43:   34:static void quickSortRec(int v[], int inicio, int fim, Metricas *m) {
+       43:   35:    if (inicio < fim) {
+branch  0 taken 44% (fallthrough)
+branch  1 taken 56%
+       19:   36:        int p = particiona(v, inicio, fim, m); // Posiciona o pivô
+call    0 returned 100%
+       19:   37:        quickSortRec(v, inicio, p - 1, m);     // Ordena a metade dos menores (à esquerda)
+call    0 returned 100%
+       19:   38:        quickSortRec(v, p + 1, fim, m);        // Ordena a metade dos maiores (à direita)
+call    0 returned 100%
+        -:   39:    }
+       43:   40:}
+        -:   41:
+        -:   42:// Porta de entrada principal para a chamada do algoritmo
+function quickSort called 7 returned 100% blocks executed 100%
+        7:   43:void quickSort(int v[], int n, Metricas *m) {
+        7:   44:    if (n > 1) {
+branch  0 taken 71% (fallthrough)
+branch  1 taken 29%
+        5:   45:        quickSortRec(v, 0, n - 1, m);
+call    0 returned 100%
+        -:   46:    }
+        7:   47:}

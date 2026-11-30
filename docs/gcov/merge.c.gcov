@@ -1,0 +1,103 @@
+        -:    0:Source:src/avancados/merge.c
+        -:    1://divide o vetor metade de cada lado, junta as duas metades ordenadas - igual intercalar baralhos eu acho.
+        -:    2:#include <stdio.h>
+        -:    3:#include <stdlib.h>
+        -:    4:#include "../algoritmos.h"
+        -:    5:
+function intercala called 24 returned 100% blocks executed 100%
+       24:    6:static void intercala(int v[], int aux[], int esq, int meio, int dir, Metricas *m) { //Junta dois trechos ordenados
+       24:    7:    int i = esq; //anda na metade da esq. do vetor
+       24:    8:    int j = meio +1; // meio, anda na metade direita do vetor
+       24:    9:    int k = esq; // direita obviamente, onde vai o aux
+        -:   10:
+        -:   11:    //enquanto as duas metades tiverem elementos, copie o menor dos dois
+       70:   12:    while (i <= meio && j <= dir) {
+branch  0 taken 83% (fallthrough)
+branch  1 taken 17%
+branch  2 taken 79%
+branch  3 taken 21% (fallthrough)
+       46:   13:        m->comparacoes++;
+       46:   14:        if (v[i] <= v[j]) {
+branch  0 taken 59% (fallthrough)
+branch  1 taken 41%
+       27:   15:            aux[k] = v[i];
+       27:   16:            i++;
+        -:   17:        } else {
+       19:   18:            aux[k] = v[j];
+       19:   19:            j++;
+        -:   20:        }
+       46:   21:        m->trocas++;    //movimentação: uma cópia para aux
+       46:   22:        k++;
+        -:   23:    }
+        -:   24:
+        -:   25:    //se sobrou algo na esquerda, copie o resto
+       40:   26:    while (i <= meio) {
+branch  0 taken 40%
+branch  1 taken 60% (fallthrough)
+       16:   27:        aux[k] = v[i];
+       16:   28:        i++;
+       16:   29:        k++;
+       16:   30:        m->trocas++;
+        -:   31:    }
+        -:   32:
+        -:   33:    //se sobrou algo na direita, copie o resto
+       38:   34:    while (j <= dir) {
+branch  0 taken 37%
+branch  1 taken 63% (fallthrough)
+       14:   35:        aux[k] = v[j];
+       14:   36:        j++;
+       14:   37:        k++;
+       14:   38:        m->trocas++;
+        -:   39:    }
+        -:   40:
+        -:   41:    //devolve o trecho ordenado de aux para v
+      100:   42:    for (int x = esq; x <= dir; x++) {
+branch  0 taken 76%
+branch  1 taken 24% (fallthrough)
+       76:   43:        v[x] = aux[x];
+       76:   44:        m->trocas++;
+        -:   45:    }
+       24:   46:}
+        -:   47:
+        -:   48:
+function ordena called 53 returned 100% blocks executed 100%
+       53:   49:static void ordena(int v[], int aux[], int esq, int dir, Metricas *m) { //divide e chama 
+       53:   50:    if (esq >= dir)
+branch  0 taken 55% (fallthrough)
+branch  1 taken 45%
+       29:   51:        return;
+        -:   52:    
+       24:   53:    int meio = (esq + dir) / 2; // a metade do vetor
+       24:   54:    ordena(v, aux, esq, meio, m); // ordena a esquerda 
+call    0 returned 100%
+       24:   55:    ordena(v, aux, meio + 1, dir, m);//ordena a direita 
+call    0 returned 100%
+       24:   56:    intercala(v, aux, esq, meio, dir, m); //usar a função intercala e junta as duas, tudo tranquilinho
+call    0 returned 100%
+        -:   57:}
+        -:   58:
+function mergeSort called 7 returned 100% blocks executed 67%
+        7:   59:void mergeSort(int v[], int n, Metricas *m) { //porta de entrada  , aloca o aux, chama as funcoes de ordenacao e libera o aux
+        7:   60:    if (n < 2 )
+branch  0 taken 29% (fallthrough)
+branch  1 taken 71%
+        2:   61:        return; /*já está ordenado*/
+        -:   62:    
+        5:   63:    int *aux = (int *) malloc(n * sizeof(int)); //vetor auxiliar
+        5:   64:    if (aux == NULL) {
+branch  0 taken 0% (fallthrough)
+branch  1 taken 100%
+    #####:   65:        fprintf(stderr, "Erro ao alocar memória para o vetor auxiliar.\n"); //caso haja falha de memoría, ele retorna essa mensagem
+call    0 never executed
+call    1 never executed
+    #####:   66:        exit(EXIT_FAILURE); 
+call    0 never executed
+        -:   67:    }
+        -:   68:
+        5:   69:    ordena(v, aux, 0, n - 1, m); //chama a função de ordenação
+call    0 returned 100%
+        5:   70:    free(aux); //libera o vetor auxiliar
+        -:   71:
+        -:   72:    /*traduzindo: se o vetor n tiver 2 elementos, ele não faz nadica, se não, cria um vetor auxiliar do tamanho do vetor
+        -:   73:    e se tiver algum erro, ele retorna a mensagem de erro.*/
+        -:   74:}

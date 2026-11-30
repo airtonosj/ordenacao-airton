@@ -53,14 +53,22 @@ Todos os arquivos `.c` do projeto:
 
 ## Resultado
 
-```
-cppcheck --enable=warning,style,performance,portability --std=c11 --inline-suppr --suppress=missingIncludeSystem --quiet src tests
+Os achados do cppcheck saem em `stderr`, que o alvo redireciona para
+[`docs/cppcheck_bruto.txt`](cppcheck_bruto.txt):
+
+```bash
+cppcheck ... src tests 2> docs/cppcheck_bruto.txt
 ```
 
-**Nenhum achado.** A saída contém apenas a linha do comando executado pelo `make`
-e o código de retorno é 0. Isso significa que, nas quatro categorias ativadas, o
-analisador não encontrou nenhum padrão suspeito nos seis algoritmos, no `main.c`
-nem nos testes.
+**Nenhum achado.** O arquivo bruto está vazio (0 bytes) e o código de retorno é 0.
+Isso significa que, nas quatro categorias ativadas, o analisador não encontrou
+nenhum padrão suspeito nos seis algoritmos, no `main.c` nem nos testes — e, em
+particular, nenhum achado de severidade `error`, exigência do enunciado.
+
+| O que foi apontado | O que foi corrigido | O que foi mantido e por quê |
+|---|---|---|
+| `unreadVariable` em `merge.c` (variável `naoUsado`, inserida de propósito para validar a ferramenta) | variável removida | — |
+| Nenhum achado no código final | — | — |
 
 ## Validação da ferramenta
 

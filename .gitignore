@@ -8,4 +8,5 @@ gmon.out
 /sort_main
 /sort_profile
 /test_basic
+/test_cov
 /bench_sort

@@ -25,26 +25,31 @@ $(PROF_TARGET): $(SRCS)
 
 profile: $(PROF_TARGET)
 	rm -f gmon.out
-	./$(PROF_TARGET) $(PROF_N) $(PROF_ALG)
-	gprof ./$(PROF_TARGET).exe gmon.out
+	./$(PROF_TARGET) $(N) $(ALG)
+	gprof ./$(PROF_TARGET)$(EXE) gmon.out > $(DOCS)/perfil_bruto.txt
 ```
 
-com `PROF_FLAGS = -pg -g -O0`. O `-O0` é necessário para que as funções auxiliares
-`static` (`ordena` e `intercala`) não sejam embutidas no chamador e possam aparecer
-separadas no relatório. O tamanho e o algoritmo são ajustáveis na linha de comando:
+com `PROF_FLAGS = -pg -g -O0`, `N ?= 50000` e `ALG` vazio por padrão (os seis
+algoritmos). `EXE` vale `.exe` no Windows e fica vazio no Linux. O `-O0` é
+necessário para que as funções auxiliares `static` (`ordena` e `intercala`) não
+sejam embutidas no chamador e possam aparecer separadas no relatório. O tamanho e o
+algoritmo são ajustáveis na linha de comando:
 
 ```bash
-make profile PROF_N=5000 PROF_ALG=bubble
+make profile N=50000 ALG=merge
 ```
+
+A saída completa do `gprof` fica em [`docs/perfil_bruto.txt`](perfil_bruto.txt).
 
 ### Resultado obtido
 
-O binário é construído sem erros, executa normalmente e gera o `gmon.out`:
+O binário é construído sem erros, executa normalmente e gera o `gmon.out`. O
+`docs/perfil_bruto.txt` versionado é desta execução (`make profile N=50000
+ALG=merge`, no Windows/MSYS2):
 
 ```
-./sort_profile 1000000 merge
-merge      n=1000000  tempo=472.000 ms  comparações=18674332  trocas=39902848
-gprof ./sort_profile.exe gmon.out
+./sort_profile 50000 merge
+gprof ./sort_profile.exe gmon.out > docs/perfil_bruto.txt
 Flat profile:
 
 Each sample counts as 0.01 seconds.
@@ -209,6 +214,12 @@ O `gprof` não pôde ser usado neste ambiente: o `gmon.out` é gerado, mas o for
 não é compatível com o `gprof` disponível no MSYS2, e o perfil plano sai vazio. A
 limitação foi diagnosticada e documentada, e a medição foi feita com a
 cronometragem por `clock()` já presente no `sort_main`.
+
+> **Pendente:** o enunciado exige ambiente Linux (nativo, WSL ou VirtualBox). O
+> perfil deve ser refeito no WSL com `make profile N=50000`, substituindo o
+> `docs/perfil_bruto.txt` atual, e esta seção deve ganhar as funções do topo do
+> perfil plano, a comparação com a teoria e a explicação de por que merge, quick e
+> heap quase não aparecem com n = 50.000.
 
 Os resultados confirmam a análise assintótica: dobrando ou decuplicando a entrada,
 os algoritmos quadráticos crescem com o quadrado do tamanho, enquanto merge, quick

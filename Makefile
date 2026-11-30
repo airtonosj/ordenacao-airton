@@ -25,8 +25,18 @@ COV_FLAGS = --coverage -O0 -g
 
 PROF_TARGET = sort_profile
 PROF_FLAGS = -pg -g -O0
-PROF_N = 1000000
-PROF_ALG = merge
+N ?= 50000
+ALG ?=
+
+# No Windows (MSYS2/MinGW) o gcc acrescenta .exe aos executaveis
+ifeq ($(OS),Windows_NT)
+EXE = .exe
+endif
+
+DOCS = docs
+GCOV_DIR = $(DOCS)/gcov
+# um .gcno por algoritmo (o gcc prefixa com o nome do binario: test_cov-bubble.gcno)
+ALG_GCNO = $(addprefix $(COV_TARGET)-,$(notdir $(ALG_SRCS:.c=.gcno)))
 
 all: $(TARGET)
 
@@ -42,30 +52,36 @@ $(TEST_TARGET): $(TEST_OBJS)
 test: $(TEST_TARGET)
 	./$(TEST_TARGET)
 
+# Saida bruta (achados vao para stderr) em docs/cppcheck_bruto.txt; vazio = nenhum achado
 cppcheck:
-	$(CPPCHECK) $(CPPCHECK_FLAGS) src tests
+	$(CPPCHECK) $(CPPCHECK_FLAGS) src tests 2> $(DOCS)/cppcheck_bruto.txt
+	@cat $(DOCS)/cppcheck_bruto.txt
 
 $(COV_TARGET): $(TEST_SRCS)
 	$(CC) $(WARN) $(COV_FLAGS) -o $@ $(TEST_SRCS)
 
+# Resumo em docs/gcov/resumo.txt e um .gcov por algoritmo em docs/gcov/
 coverage: $(COV_TARGET)
 	rm -f $(COV_TARGET)-*.gcda *.gcov
 	./$(COV_TARGET)
-	gcov -b $(COV_TARGET)-*.gcno
+	mkdir -p $(GCOV_DIR)
+	gcov -b $(ALG_GCNO) | tee $(GCOV_DIR)/resumo.txt
+	mv *.gcov $(GCOV_DIR)/
 
 $(PROF_TARGET): $(SRCS)
 	$(CC) $(WARN) $(PROF_FLAGS) -o $@ $(SRCS)
 
-# gprof no Windows/MinGW: o executavel tem extensao .exe
+# Uso: make profile [N=50000] [ALG=merge]; saida do gprof em docs/perfil_bruto.txt
 profile: $(PROF_TARGET)
 	rm -f gmon.out
-	./$(PROF_TARGET) $(PROF_N) $(PROF_ALG)
-	gprof ./$(PROF_TARGET).exe gmon.out
+	./$(PROF_TARGET) $(N) $(ALG)
+	gprof ./$(PROF_TARGET)$(EXE) gmon.out > $(DOCS)/perfil_bruto.txt
+	@head -20 $(DOCS)/perfil_bruto.txt
 
 clean:
 	rm -f $(TARGET) $(TEST_TARGET) $(ALL_OBJS) $(ALL_OBJS:.o=.d)
 	rm -f $(COV_TARGET) $(COV_TARGET)-*.gcno $(COV_TARGET)-*.gcda *.gcov
-	rm -f $(PROF_TARGET) gmon.out
+	rm -f $(PROF_TARGET) gmon.out bench_sort
 
 .PHONY: all test clean cppcheck coverage profile
 
