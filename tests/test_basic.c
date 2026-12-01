@@ -1,6 +1,7 @@
 /* tests/test_basic.c */
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "../src/algoritmos.h"
 
 typedef void (*SortFn)(int[], int, Metricas *);
@@ -43,6 +44,9 @@ static void testaAlgoritmo(const char *nome, SortFn fn) {
     int negativos[]   = {0, -5, 7, -1, 3};
     int unico[]       = {42};
     int vazio[1]      = {0};
+    int dois_ord[]    = {1, 2};
+    int dois_inv[]    = {2, 1};
+    int iguais[]      = {7, 7, 7, 7};
 
     verifica(nome, "aleatório",  fn, aleatorio,  5);
     verifica(nome, "ordenado",   fn, ordenado,   6);
@@ -51,6 +55,43 @@ static void testaAlgoritmo(const char *nome, SortFn fn) {
     verifica(nome, "negativos",  fn, negativos,  5);
     verifica(nome, "n=1",        fn, unico,      1);
     verifica(nome, "n=0",        fn, vazio,      0);
+    verifica(nome, "n=2 ord",    fn, dois_ord,   2);
+    verifica(nome, "n=2 inv",    fn, dois_inv,   2);
+    verifica(nome, "iguais",     fn, iguais,     4);
+}
+
+/* Testa entradas grandes (n = 10.000) nos cenários aleatório, crescente e decrescente */
+static void testaGrandes(const char *nome, SortFn fn) {
+    int n = 10000;
+    int *v = malloc((size_t)n * sizeof(int));
+    if (v == NULL) return;
+
+    // 1. Aleatório
+    for (int i = 0; i < n; i++) v[i] = rand() % 10000;
+    long antes = soma(v, n);
+    Metricas m = {0, 0};
+    fn(v, n, &m);
+    int ok_aleatorio = estaOrdenado(v, n) && soma(v, n) == antes;
+
+    // 2. Crescente
+    for (int i = 0; i < n; i++) v[i] = i;
+    antes = soma(v, n);
+    m = (Metricas){0, 0};
+    fn(v, n, &m);
+    int ok_crescente = estaOrdenado(v, n) && soma(v, n) == antes;
+
+    // 3. Decrescente
+    for (int i = 0; i < n; i++) v[i] = n - i;
+    antes = soma(v, n);
+    m = (Metricas){0, 0};
+    fn(v, n, &m);
+    int ok_decrescente = estaOrdenado(v, n) && soma(v, n) == antes;
+
+    int ok = ok_aleatorio && ok_crescente && ok_decrescente;
+    printf("%-7s  %-10s grandes (n=10.000)\n", ok ? "PASSOU" : "FALHOU", nome);
+    if (!ok) falhas++;
+
+    free(v);
 }
 
 /* Confere as comparações e trocas/movimentações esperadas para um vetor conhecido */
@@ -77,34 +118,39 @@ int main(void) {
     int base[]     = {5, 1, 4, 2, 8};
     int ordenado[] = {1, 2, 3, 4, 5};
     
-    //bubbleshorts
+    // Bubble Sort
     testaAlgoritmo("bubble", bubbleSort);
+    testaGrandes("bubble", bubbleSort);
     testaMetricas("bubble", "{5,1,4,2,8}", bubbleSort, base, 5, 9, 4);
     testaMetricas("bubble", "ordenado", bubbleSort, ordenado, 5, 4, 0);
-    /* TODO: adicione aqui as chamadas dos demais algoritmos, à medida que os implementar */
-    
-    //selection (um bolhas sofisticado)
+
+    // Selection Sort
     testaAlgoritmo("selection", selectionSort);
+    testaGrandes("selection", selectionSort);
     testaMetricas("selection", "{5,1,4,2,8}", selectionSort, base, 5, 10, 2);
     testaMetricas("selection", "ordenado", selectionSort, ordenado, 5, 10, 0);
 
-    //merge tudo
+    // Merge Sort
     testaAlgoritmo("merge", mergeSort);
+    testaGrandes("merge", mergeSort);
 
-    // insertion sort
-   testaAlgoritmo("insertion", insertionSort);
+    // Insertion Sort
+    testaAlgoritmo("insertion", insertionSort);
+    testaGrandes("insertion", insertionSort);
     testaMetricas("insertion", "{5,1,4,2,8}", insertionSort, base, 5, 7, 4);
     testaMetricas("insertion", "ordenado", insertionSort, ordenado, 5, 4, 0);
 
-    // quick sort
+    // Quick Sort
     testaAlgoritmo("quick", quickSort);
+    testaGrandes("quick", quickSort);
 
-    // heap sort
+    // Heap Sort
     testaAlgoritmo("heap", heapSort);
+    testaGrandes("heap", heapSort);
 
     if (falhas > 0) {
         printf("\n%d teste(s) falharam\n", falhas);
-        return 1;               /* código de saída != 0: o make test também falha */
+        return 1;
     }
     printf("\nTodos os testes passaram\n");
     return 0;
