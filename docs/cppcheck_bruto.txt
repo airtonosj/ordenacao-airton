@@ -1,0 +1,3 @@
+src/bench.c:52:14: style: Variable 'tamanhos' can be declared as pointer to const [constVariablePointer]
+        int *tamanhos = eh_lento ? tamanhos_lentos : tamanhos_rapidos;
+             ^

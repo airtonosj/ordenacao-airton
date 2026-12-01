@@ -2,7 +2,8 @@
 
 ## Ferramenta
 
-**Cppcheck 2.22.0**, instalado via MSYS2 (ambiente UCRT64), executado no Windows.
+**Cppcheck 2.22.0** (MSYS2, Windows) na primeira análise e **Cppcheck 2.19.0** (Ubuntu no
+WSL 2) na execução final, que gerou o `docs/cppcheck_bruto.txt` versionado.
 
 O cppcheck é um analisador estático: ele lê o código-fonte sem executá-lo e procura
 padrões suspeitos que o compilador não reporta, como variáveis não utilizadas,
@@ -30,6 +31,7 @@ Todos os arquivos `.c` do projeto:
 - `src/basicos/` — bubble, selection, insertion
 - `src/avancados/` — merge, quick, heap
 - `src/main.c` — programa de medição
+- `src/bench.c` — benchmark que gera `docs/resultados.csv`
 - `tests/test_basic.c` — testes automatizados
 
 ## Flags utilizadas
@@ -60,15 +62,24 @@ Os achados do cppcheck saem em `stderr`, que o alvo redireciona para
 cppcheck ... src tests 2> docs/cppcheck_bruto.txt
 ```
 
-**Nenhum achado.** O arquivo bruto está vazio (0 bytes) e o código de retorno é 0.
-Isso significa que, nas quatro categorias ativadas, o analisador não encontrou
-nenhum padrão suspeito nos seis algoritmos, no `main.c` nem nos testes — e, em
-particular, nenhum achado de severidade `error`, exigência do enunciado.
+Execução de 01/12/2026, no Ubuntu (WSL 2) com **Cppcheck 2.19.0**, já com o `src/bench.c`.
+
+**Nenhum achado de severidade `error`** (exigência do enunciado). Há **um** achado de
+estilo, no benchmark:
+
+```
+src/bench.c:52:14: style: Variable 'tamanhos' can be declared as pointer to const [constVariablePointer]
+        int *tamanhos = eh_lento ? tamanhos_lentos : tamanhos_rapidos;
+```
+
+O cppcheck percebeu que o ponteiro `tamanhos` só é usado para **ler** o vetor de tamanhos,
+então poderia ser declarado `const int *`, deixando o compilador barrar uma escrita acidental.
+Os seis algoritmos, o `main.c` e os testes seguem sem nenhum achado.
 
 | O que foi apontado | O que foi corrigido | O que foi mantido e por quê |
 |---|---|---|
 | `unreadVariable` em `merge.c` (variável `naoUsado`, inserida de propósito para validar a ferramenta) | variável removida | — |
-| Nenhum achado no código final | — | — |
+| `constVariablePointer` em `bench.c:52` | — | mantido nesta versão: é só de estilo (não afeta o resultado nem é `error`); a correção é declarar `const int *tamanhos` |
 
 ## Validação da ferramenta
 
@@ -102,7 +113,8 @@ Essa segunda observação é o resultado mais útil dos dois testes: ela mostra 
 
 ## Conclusão
 
-O cppcheck não encontrou problemas no projeto. Ele cobre erros prováveis, más
+O cppcheck não encontrou nenhum erro no projeto; o único achado é de estilo, no
+benchmark. Ele cobre erros prováveis, más
 práticas, custo desnecessário e portabilidade, mas não substitui:
 
 - o **compilador** com `-Wall -Wextra`, que verifica tipos, assinaturas e

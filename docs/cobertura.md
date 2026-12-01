@@ -2,7 +2,8 @@
 
 ## Ferramenta
 
-**gcov (GCC) 16.2.0**, instalado com o compilador do MSYS2 (ambiente UCRT64).
+**gcov (GCC) 15.2.0**, no Ubuntu rodando no WSL 2 (ambiente Linux exigido pelo enunciado).
+As saídas brutas em `docs/gcov/` são dessa execução.
 
 O gcov vem junto com o GCC: quando o programa é compilado com `--coverage`, cada
 arquivo-objeto recebe uma versão instrumentada, e a execução grava em disco quantas
@@ -57,7 +58,7 @@ ter percorrido todos os caminhos.
 
 ## Resultados
 
-Medição de 30/11/2026, com os seis algoritmos implementados e os 48 testes passando.
+Medição de 01/12/2026, no WSL, com o Quick usando o pivô do meio e os 72 testes passando.
 
 Fonte: [`docs/gcov/resumo.txt`](gcov/resumo.txt). Meta do enunciado: **≥ 70%** no
 total dos seis arquivos de algoritmo.
@@ -68,15 +69,16 @@ total dos seis arquivos de algoritmo.
 | `selection.c` | 100,00% (13/13) | — |
 | `insertion.c` | 100,00% (13/13) | — |
 | `merge.c` | 95,35% (41/43) | 65 e 66: tratamento de falha do `malloc` (ver abaixo) |
-| `quick.c` | 100,00% (26/26) | — |
+| `quick.c` | 100,00% (30/30) | — |
 | `heap.c` | 100,00% (29/29) | — |
-| **Total (6 algoritmos)** | **98,55% (136/138)** | meta ≥ 70% atingida |
+| **Total (6 algoritmos)** | **98,59% (140/142)** | meta ≥ 70% atingida |
 
 Desvios (`-b`): 100% tomados em todos os arquivos, exceto o merge (17 de 18 — o
 desvio de falha de alocação).
 
-Para referência, o arquivo de testes, fora da meta, tem 94,20% (65/69); com ele, o
-total do projeto é 97,10% (201/207).
+Para referência, o arquivo de testes, fora da meta, tem 96,15% (100/104); com ele, o
+total do projeto é 97,56% (240/246). O `quick.c` ganhou 4 linhas com o pivô do meio,
+todas executadas pelos testes.
 
 O merge ficou abaixo de 100% apenas por causa do tratamento de falha de alocação.
 
@@ -93,7 +95,7 @@ exit(EXIT_FAILURE);
 o que exigiria uma quantidade de memória maior que a disponível ou uma injeção de
 falha artificial. Não é código morto: é tratamento de erro, mantido por segurança.
 
-**`test_basic.c`, linhas 69, 71, 106 e 107:**
+**`test_basic.c`, linhas 110, 112, 152 e 153:**
 
 ```c
 printf("         esperado comp=%llu mov=%llu, obtido comp=%llu mov=%llu\n", ...);
@@ -109,13 +111,14 @@ uma confirmação de que os testes estão passando.
 
 ## Conclusão
 
-Cobertura de **98,55% das linhas** (136 de 138) nos seis algoritmos, bem acima da
+Cobertura de **98,59% das linhas** (140 de 142) nos seis algoritmos, bem acima da
 meta de 70%, e de **100% dos desvios**, com exceção de um desvio no merge (falha de
 alocação).
 
 O que esse número garante: todas as instruções dos caminhos normais de execução
 foram exercitadas pelos testes, inclusive os casos de borda (vetor vazio, um
-elemento, duplicatas, negativos, entrada já ordenada e invertida).
+elemento, duplicatas, negativos, entrada já ordenada e invertida, n = 2, todos iguais
+e vetores grandes com n = 10.000).
 
 O que ele **não** garante: cobertura mede linhas executadas, não resultados
 corretos. Um teste pode executar uma linha e comparar errado. A corretude vem das

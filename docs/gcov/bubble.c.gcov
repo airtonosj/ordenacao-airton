@@ -6,29 +6,29 @@
         -:    5:repetindo esse processo até que o vetor esteja ordenado. 
         -:    6:Durante a execução, a função atualiza os contadores de comparações e trocas na estrutura Metricas.*/
         -:    7:
-function bubbleSort called 9 returned 100% blocks executed 100%
-        9:    8:void bubbleSort(int v[], int n, Metricas *m) {
-       23:    9:    for (int i = 0; i < n - 1 ; i++){ //para i = 0, até i<n-1, some 1 a i  
-branch  0 taken 87%
-branch  1 taken 13% (fallthrough)
-       20:   10:        int trocou = 0; //variável para verificar se houve troca
-       89:   11:        for (int j = 0; j < n-i-1; j++){ // para j=0 até j<n-1, some 1 a j
-branch  0 taken 78%
-branch  1 taken 22% (fallthrough)
-       69:   12:            m->comparacoes++;
-       69:   13:            if (v[j] > v[j+1]) { // verifica se o elemeto atual é maior q o próximo na malemolencia
-branch  0 taken 52% (fallthrough)
-branch  1 taken 48%
-       36:   14:                int aux = v[j];
-       36:   15:                v[j] = v[j+1];
-       36:   16:                v[j+1] = aux;
-       36:   17:                trocou = 1;
-       36:   18:                m->trocas++;
+function bubbleSort called 15 returned 100% blocks executed 100%
+       15:    8:void bubbleSort(int v[], int n, Metricas *m) {
+    19997:    9:    for (int i = 0; i < n - 1 ; i++){ //para i = 0, até i<n-1, some 1 a i  
+branch  0 taken 100%
+branch  1 taken 1% (fallthrough)
+    19992:   10:        int trocou = 0; //variável para verificar se houve troca
+100019600:   11:        for (int j = 0; j < n-i-1; j++){ // para j=0 até j<n-1, some 1 a j
+branch  0 taken 100%
+branch  1 taken 1% (fallthrough)
+ 99999608:   12:            m->comparacoes++;
+ 99999608:   13:            if (v[j] > v[j+1]) { // verifica se o elemeto atual é maior q o próximo na malemolencia
+branch  0 taken 75% (fallthrough)
+branch  1 taken 25%
+ 74878377:   14:                int aux = v[j];
+ 74878377:   15:                v[j] = v[j+1];
+ 74878377:   16:                v[j+1] = aux;
+ 74878377:   17:                trocou = 1;
+ 74878377:   18:                m->trocas++;
         -:   19:            } //esqueci a chave antes kkjk
         -:   20:        }
-       20:   21:        if (!trocou) // se não houve troca, o vetor está ordenado, one hundred percent
-branch  0 taken 30% (fallthrough)
-branch  1 taken 70%
-        6:   22:            break;
+    19992:   21:        if (!trocou) // se não houve troca, o vetor está ordenado, one hundred percent
+branch  0 taken 1% (fallthrough)
+branch  1 taken 100%
+       10:   22:            break;
         -:   23:    }
-        9:   24:}
+       15:   24:}

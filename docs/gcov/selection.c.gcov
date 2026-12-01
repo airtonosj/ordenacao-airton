@@ -3,29 +3,29 @@
         -:    2://depois procurar o segundo menor e levar para a segunda posição, e assim por diante, até que o vetor esteja ordenado.
         -:    3:#include "../algoritmos.h" //Deus nos dê forças para iniciar essa empreitada
         -:    4:
-function selectionSort called 9 returned 100% blocks executed 100%
-        9:    5:void selectionSort(int v[], int n, Metricas *m) {
-       41:    6:    for (int i = 0; i < n - 1; i++) { //para i = 0, até i<n-1, some 1 a i
-branch  0 taken 78%
-branch  1 taken 22% (fallthrough)
-       32:    7:        int minIndex = i; // assume que o menor elemento é o primeiro da sublista não ordenada
-      123:    8:        for (int j = i + 1; j < n;   j++) { // para j=i+1 até j<n, some 1 a j
-branch  0 taken 74%
-branch  1 taken 26% (fallthrough)
-       91:    9:            m->comparacoes++;
-       91:   10:            if (v[j] < v[minIndex]) { // verifica se o elemento atual é menor que o menor encontrado
-branch  0 taken 26% (fallthrough)
-branch  1 taken 74%
-       24:   11:                minIndex = j; // atualiza o índice do menor elemento
+function selectionSort called 15 returned 100% blocks executed 100%
+       15:    5:void selectionSort(int v[], int n, Metricas *m) {
+    30049:    6:    for (int i = 0; i < n - 1; i++) { //para i = 0, até i<n-1, some 1 a i
+branch  0 taken 100%
+branch  1 taken 1% (fallthrough)
+    30034:    7:        int minIndex = i; // assume que o menor elemento é o primeiro da sublista não ordenada
+150015133:    8:        for (int j = i + 1; j < n;   j++) { // para j=i+1 até j<n, some 1 a j
+branch  0 taken 100%
+branch  1 taken 1% (fallthrough)
+149985099:    9:            m->comparacoes++;
+149985099:   10:            if (v[j] < v[minIndex]) { // verifica se o elemento atual é menor que o menor encontrado
+branch  0 taken 17% (fallthrough)
+branch  1 taken 83%
+ 25074715:   11:                minIndex = j; // atualiza o índice do menor elemento
         -:   12:            }
         -:   13:        }
-       32:   14:        if (minIndex != i) { // se o menor elemento não estiver na posição correta, troca de posição
-branch  0 taken 47% (fallthrough)
-branch  1 taken 53%
-       15:   15:            int aux = v[i];
-       15:   16:            v[i] = v[minIndex];
-       15:   17:            v[minIndex] = aux;
-       15:   18:            m->trocas++;
+    30034:   14:        if (minIndex != i) { // se o menor elemento não estiver na posição correta, troca de posição
+branch  0 taken 50% (fallthrough)
+branch  1 taken 50%
+    15006:   15:            int aux = v[i];
+    15006:   16:            v[i] = v[minIndex];
+    15006:   17:            v[minIndex] = aux;
+    15006:   18:            m->trocas++;
         -:   19:        }
         -:   20:    }
-        9:   21:}// lembrar de atualizar o main do test/test_basic 
+       15:   21:}// lembrar de atualizar o main do test/test_basic 

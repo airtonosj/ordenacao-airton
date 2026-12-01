@@ -34,25 +34,31 @@ atualiza os contadores da estrutura `Metricas`.
 │   ├── algoritmos.h        contrato das seis funções
 │   ├── metricas.h          estrutura Metricas (comparações e trocas)
 │   ├── main.c              programa de medição de tempo e métricas
+│   ├── bench.c             benchmark que gera docs/resultados.csv
 │   ├── basicos/            bubble.c  selection.c  insertion.c
 │   └── avancados/          merge.c   quick.c      heap.c
 ├── tests/
 │   └── test_basic.c        testes de corretude e de métricas
 └── docs/
+    ├── analise.md          análise experimental (benchmark × teoria)
+    ├── resultados.csv      dados do benchmark (make bench)
     ├── cppcheck.md         análise estática
-    ├── cppcheck_bruto.txt  saída bruta do cppcheck (vazia = nenhum achado)
+    ├── cppcheck_bruto.txt  saída bruta do cppcheck
     ├── cobertura.md        cobertura de testes com gcov
     ├── gcov/               resumo.txt + um .gcov por algoritmo
     ├── perfil.md           perfil de execução e resultados
-    └── perfil_bruto.txt    saída bruta do gprof
+    ├── perfil_bruto.txt    saída bruta do gprof
+    └── uso-ia.md           declaração de uso de inteligência artificial
 ```
 
 ## Como compilar e executar
 
-Requisitos: `gcc`, `make` (MSYS2, ambiente UCRT64, no Windows) e, para os alvos de
-análise, `cppcheck` e `gcov`/`gprof`. Os comandos abaixo devem ser executados no
-terminal **MSYS2 UCRT64**: fora dele, o `gcc` pode não encontrar uma pasta temporária
-gravável (erro `Cannot create temporary file in C:\WINDOWS\`).
+Requisitos: Linux (nativo ou WSL, como pede o enunciado) com `gcc`, `make`, `cppcheck`,
+`gcov` e `gprof`. No Ubuntu: `sudo apt install build-essential cppcheck`.
+
+O projeto também compila no Windows com MSYS2 (terminal **UCRT64**; fora dele o `gcc` pode
+não encontrar uma pasta temporária gravável), mas lá o `gprof` não funciona (ver
+[`docs/perfil.md`](docs/perfil.md)).
 
 | Comando | O que faz |
 |---|---|
@@ -60,7 +66,8 @@ gravável (erro `Cannot create temporary file in C:\WINDOWS\`).
 | `make test` | compila e executa a suíte de testes (`test_basic`) |
 | `make cppcheck` | roda a análise estática em `src/` e `tests/` e grava `docs/cppcheck_bruto.txt` |
 | `make coverage` | recompila com `--coverage -O0`, executa os testes e grava o relatório do `gcov` em `docs/gcov/` |
-| `make profile [N=50000] [ALG=merge]` | recompila com `-pg`, roda o `gprof` e grava `docs/perfil_bruto.txt` (ver limitação em `docs/perfil.md`) |
+| `make profile [N=50000] [ALG=merge]` | recompila com `-pg -O0`, roda o `gprof` e grava `docs/perfil_bruto.txt` |
+| `make bench` | roda o benchmark (`src/bench.c`) e grava `docs/resultados.csv` |
 | `make clean` | remove binários, objetos e artefatos de cobertura |
 
 Medição de tempo e contagem de métricas:
@@ -85,7 +92,7 @@ merge      n=10000  tempo=1.000 ms  comparações=120439  trocas=267232
 | Selection | seleciona o menor e troca | O(n²) | O(n²) | O(n²) | não | O(1) |
 | Insertion | insere na posição correta | O(n) | O(n²) | O(n²) | sim | O(1) |
 | Merge | divisão e conquista + intercalação | O(n log n) | O(n log n) | O(n log n) | sim | O(n) |
-| Quick | divisão e conquista (Lomuto, pivô no fim) | O(n log n) | O(n log n) | O(n²) | não | O(log n) pilha (média) |
+| Quick | divisão e conquista (Lomuto, pivô do meio) | O(n log n) | O(n log n) | O(n²) | não | O(log n) pilha (média) |
 | Heap | seleção com max-heap | O(n log n) | O(n log n) | O(n log n) | não | O(1) |
 
 Observações de implementação:
@@ -94,8 +101,9 @@ Observações de implementação:
   nada, o laço termina. Por isso o melhor caso é O(n);
 - o **merge** aloca o vetor auxiliar **uma única vez**, em `mergeSort`, e o repassa
   para as funções recursivas — não há `malloc` dentro da recursão;
-- o **quick** usa o esquema de partição de Lomuto com o último elemento como pivô;
-  por isso a entrada já ordenada é o pior caso (O(n²));
+- o **quick** usa o esquema de partição de Lomuto com o **elemento do meio** como pivô
+  (trocado com o último antes de particionar). Com pivô fixo no fim, a entrada já
+  ordenada seria o pior caso, O(n²); com o pivô do meio ela vira um dos melhores casos;
 - o **heap** constrói o max-heap de baixo para cima e extrai o máximo sucessivamente.
 
 ### Convenção das métricas
@@ -107,7 +115,22 @@ Observações de implementação:
 
 ## Resultados
 
+### Benchmark (`make bench`)
+
+Os dados completos, com três tipos de entrada (aleatória, crescente e decrescente) e 5
+repetições por combinação, estão em [`docs/resultados.csv`](docs/resultados.csv) e são
+discutidos em [`docs/analise.md`](docs/analise.md). Destaques com n = 10.000:
+
+- com entrada aleatória ou decrescente, os O(n²) levam de 38 a 242 ms; os O(n log n)
+  ficam abaixo de 1 ms;
+- quando n dobra, o tempo dos O(n²) cresce ~4× e o dos O(n log n) ~2,2×, como prevê a teoria;
+- com entrada crescente, Bubble e Insertion viram O(n) (~0,01 ms), e o Quick com pivô do
+  meio fica de 3 a 4 vezes mais rápido que com entrada aleatória.
+
+### Medição com `sort_main`
+
 Ambiente: Windows, MSYS2 UCRT64, gcc 16.2.0, `-O2`. Entrada aleatória (semente 42).
+Medição anterior à troca do pivô do Quick para o elemento do meio.
 
 Tempo de execução em milissegundos:
 
@@ -127,13 +150,14 @@ encontrado nos contadores, está em [`docs/perfil.md`](docs/perfil.md).
 
 | Verificação | Resultado |
 |---|---|
-| Testes automatizados | 48 verificações, todas passando |
-| Análise estática (cppcheck) | nenhum achado em 4 categorias |
-| Cobertura de linhas (gcov) | 98,55% nos seis algoritmos (136 de 138; meta ≥ 70%) |
+| Testes automatizados | 72 verificações, todas passando |
+| Análise estática (cppcheck) | nenhum erro; 1 achado de estilo no `bench.c` (justificado em `docs/cppcheck.md`) |
+| Cobertura de linhas (gcov) | 98,59% nos seis algoritmos (140 de 142; meta ≥ 70%) |
 | Cobertura de desvios | 100% nos seis algoritmos (exceto 1 desvio no merge) |
 
 Os testes cobrem vetor aleatório, já ordenado, invertido, com duplicatas, com
-negativos, com um elemento e vazio; e verificam que o resultado está ordenado e que
+negativos, com um elemento, vazio, com dois elementos (ordenado e invertido), com todos
+os elementos iguais e vetores grandes (n = 10.000: aleatório, crescente e decrescente); e verificam que o resultado está ordenado e que
 a soma dos elementos foi preservada. Para bubble, selection e insertion, casos
 específicos (`{5,1,4,2,8}` e vetor já ordenado) conferem também as contagens exatas
 de comparações e trocas.
@@ -144,13 +168,16 @@ Relatórios:
   (saída bruta: [`docs/cppcheck_bruto.txt`](docs/cppcheck_bruto.txt))
 - [`docs/cobertura.md`](docs/cobertura.md) — cobertura com gcov
   (saída bruta: [`docs/gcov/`](docs/gcov/))
-- [`docs/perfil.md`](docs/perfil.md) — perfil de execução, resultados e limitações
+- [`docs/perfil.md`](docs/perfil.md) — perfil com gprof, cronometragem e limitações
   (saída bruta: [`docs/perfil_bruto.txt`](docs/perfil_bruto.txt))
+- [`docs/analise.md`](docs/analise.md) — análise experimental do benchmark
+  (dados: [`docs/resultados.csv`](docs/resultados.csv))
+- [`docs/uso-ia.md`](docs/uso-ia.md) — declaração de uso de inteligência artificial
 
 ## Warnings
 
-O projeto compila com `-Wall -Wextra -std=c11` **sem nenhum warning**, tanto no
-`sort_main` quanto em `test_basic`. Não há warnings mantidos a justificar.
+O projeto compila com `-Wall -Wextra -std=c11` **sem nenhum warning** no `sort_main`,
+no `test_basic` e no `bench.c`. Não há warnings mantidos a justificar.
 
 ## Vídeo de defesa
 
@@ -166,8 +193,8 @@ Link do vídeo: (a preencher)
 ## Limitações conhecidas
 
 - **gprof no Windows/MinGW:** o `gmon.out` é gerado, mas o `gprof` do MSYS2 não
-  consegue interpretá-lo (perfil plano vazio). A medição foi feita com `clock()`;
-  detalhes e evidências em [`docs/perfil.md`](docs/perfil.md).
+  consegue interpretá-lo (perfil plano vazio). No Linux (WSL) o perfil funciona
+  normalmente; detalhes em [`docs/perfil.md`](docs/perfil.md).
 - **Contadores de 32 bits:** `unsigned long` tem 32 bits no Windows e estourava
   acima de 4,29 bilhões de operações. Os campos de `Metricas` foram alterados para
   `unsigned long long` e os formatadores para `%llu`.

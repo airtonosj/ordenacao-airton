@@ -6,66 +6,66 @@
         -:    5: * refazHeap: Garante a propriedade de Max-Heap para a subárvore com raiz no índice i.
         -:    6: * Desce o elemento v[i] até à sua posição correta caso seja menor que os filhos.
         -:    7: */
-function refazHeap called 68 returned 100% blocks executed 100%
-       68:    8:static void refazHeap(int v[], int i, int n, Metricas *m) {
-       68:    9:    int maior = i;
-       68:   10:    int esq = 2 * i + 1;
-       68:   11:    int dir = 2 * i + 2;
+function refazHeap called 387886 returned 100% blocks executed 100%
+   387886:    8:static void refazHeap(int v[], int i, int n, Metricas *m) {
+   387886:    9:    int maior = i;
+   387886:   10:    int esq = 2 * i + 1;
+   387886:   11:    int dir = 2 * i + 2;
         -:   12:
-       68:   13:    if (esq < n) {
-branch  0 taken 60% (fallthrough)
-branch  1 taken 40%
-       41:   14:        m->comparacoes++;
-       41:   15:        if (v[esq] > v[maior]) {
-branch  0 taken 68% (fallthrough)
-branch  1 taken 32%
-       28:   16:            maior = esq;
+   387886:   13:    if (esq < n) {
+branch  0 taken 91% (fallthrough)
+branch  1 taken 9%
+   353443:   14:        m->comparacoes++;
+   353443:   15:        if (v[esq] > v[maior]) {
+branch  0 taken 95% (fallthrough)
+branch  1 taken 5%
+   335218:   16:            maior = esq;
         -:   17:        }
         -:   18:    }
         -:   19:
-       68:   20:    if (dir < n) {
-branch  0 taken 41% (fallthrough)
-branch  1 taken 59%
-       28:   21:        m->comparacoes++;
-       28:   22:        if (v[dir] > v[maior]) {
-branch  0 taken 43% (fallthrough)
-branch  1 taken 57%
-       12:   23:            maior = dir;
+   387886:   20:    if (dir < n) {
+branch  0 taken 91% (fallthrough)
+branch  1 taken 9%
+   353263:   21:        m->comparacoes++;
+   353263:   22:        if (v[dir] > v[maior]) {
+branch  0 taken 47% (fallthrough)
+branch  1 taken 53%
+   165135:   23:            maior = dir;
         -:   24:        }
         -:   25:    }
         -:   26:
-       68:   27:    if (maior != i) {
-branch  0 taken 46% (fallthrough)
-branch  1 taken 54%
-       31:   28:        int temp = v[i];
-       31:   29:        v[i] = v[maior];
-       31:   30:        v[maior] = temp;
-       31:   31:        m->trocas++;
-       31:   32:        refazHeap(v, maior, n, m);
+   387886:   27:    if (maior != i) {
+branch  0 taken 88% (fallthrough)
+branch  1 taken 12%
+   342843:   28:        int temp = v[i];
+   342843:   29:        v[i] = v[maior];
+   342843:   30:        v[maior] = temp;
+   342843:   31:        m->trocas++;
+   342843:   32:        refazHeap(v, maior, n, m);
 call    0 returned 100%
         -:   33:    }
-       68:   34:}
+   387886:   34:}
         -:   35:
         -:   36:// Porta de entrada do Heap Sort
-function heapSort called 7 returned 100% blocks executed 100%
-        7:   37:void heapSort(int v[], int n, Metricas *m) {
+function heapSort called 13 returned 100% blocks executed 100%
+       13:   37:void heapSort(int v[], int n, Metricas *m) {
         -:   38:    // 1. Constrói o Max-Heap (organiza o vetor a partir dos nós internos)
-       20:   39:    for (int i = n / 2 - 1; i >= 0; i--) {
-branch  0 taken 65%
-branch  1 taken 35% (fallthrough)
-       13:   40:        refazHeap(v, i, n, m);
+    15030:   39:    for (int i = n / 2 - 1; i >= 0; i--) {
+branch  0 taken 100%
+branch  1 taken 1% (fallthrough)
+    15017:   40:        refazHeap(v, i, n, m);
 call    0 returned 100%
         -:   41:    }
         -:   42:
         -:   43:    // 2. Extrai elemento a elemento do topo (maior) para o final do vetor
-       31:   44:    for (int i = n - 1; i > 0; i--) {
-branch  0 taken 77%
-branch  1 taken 23% (fallthrough)
-       24:   45:        int temp = v[0];
-       24:   46:        v[0] = v[i];
-       24:   47:        v[i] = temp;
-       24:   48:        m->trocas++;
-       24:   49:        refazHeap(v, 0, i, m);
+    30039:   44:    for (int i = n - 1; i > 0; i--) {
+branch  0 taken 100%
+branch  1 taken 1% (fallthrough)
+    30026:   45:        int temp = v[0];
+    30026:   46:        v[0] = v[i];
+    30026:   47:        v[i] = temp;
+    30026:   48:        m->trocas++;
+    30026:   49:        refazHeap(v, 0, i, m);
 call    0 returned 100%
         -:   50:    }
-        7:   51:}
+       13:   51:}

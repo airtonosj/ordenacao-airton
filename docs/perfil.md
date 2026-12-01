@@ -5,7 +5,7 @@
 Medir onde o tempo é gasto e como ele cresce com o tamanho da entrada, para
 confrontar a medição experimental com a análise assintótica dos seis algoritmos.
 
-## 1. Ferramenta pretendida: gprof
+## 1. Perfil com gprof
 
 O roteiro sugere o `gprof`, que funciona em duas etapas: o programa é compilado com
 `-pg`, a execução grava amostras em `gmon.out` e o `gprof` transforma esse arquivo
@@ -41,51 +41,89 @@ make profile N=50000 ALG=merge
 
 A saída completa do `gprof` fica em [`docs/perfil_bruto.txt`](perfil_bruto.txt).
 
-### Resultado obtido
+### Resultado obtido (Linux, WSL)
 
-O binário é construído sem erros, executa normalmente e gera o `gmon.out`. O
-`docs/perfil_bruto.txt` versionado é desta execução (`make profile N=50000
-ALG=merge`, no Windows/MSYS2):
+Execução de 01/12/2026 no Ubuntu rodando no WSL 2 (gcc 15.2.0, GNU gprof 2.46), com
+`make profile N=50000`: os seis algoritmos sobre o mesmo vetor aleatório de 50.000
+elementos. Perfil plano (topo de [`docs/perfil_bruto.txt`](perfil_bruto.txt)):
 
 ```
-./sort_profile 50000 merge
-gprof ./sort_profile.exe gmon.out > docs/perfil_bruto.txt
-Flat profile:
-
-Each sample counts as 0.01 seconds.
- no time accumulated
-
   %   cumulative   self              self     total
- time   seconds   seconds    calls  Ts/call  Ts/call  name
+ time   seconds   seconds    calls   s/call   s/call  name
+ 60.69     11.38    11.38        1    11.38    11.38  bubbleSort
+ 22.40     15.58     4.20        1     4.20     4.20  selectionSort
+ 16.69     18.71     3.13        1     3.13     3.13  insertionSort
+  0.11     18.73     0.02    74999     0.00     0.00  refazHeap
+  0.05     18.74     0.01    49999     0.00     0.00  intercala
+  0.05     18.75     0.01    33373     0.00     0.00  particiona
+  0.00     18.75     0.00        1     0.00     0.02  heapSort
+  0.00     18.75     0.00        1     0.00     0.01  mergeSort
+  0.00     18.75     0.00        1     0.00     0.01  ordena
+  0.00     18.75     0.00        1     0.00     0.01  quickSort
+  0.00     18.75     0.00        1     0.00     0.01  quickSortRec
 ```
 
-O perfil plano vem **vazio**: nenhuma amostra de tempo e nenhuma contagem de
-chamadas. O grafo de chamadas também não lista funções.
+### Interpretação
 
-### Diagnóstico da limitação
+**Onde está o tempo.** Os três algoritmos quadráticos consomem **99,8%** dos 18,75 s:
+Bubble 60,7%, Selection 22,4% e Insertion 16,7%. Os três O(n log n) somam cerca de 0,2%.
 
-O problema não está no Makefile nem no código do projeto. As verificações feitas:
+**Isso bate com a teoria?** Sim. Com n = 50.000, Bubble e Selection fazem ~1,25 bilhão de
+comparações (n²/2) e Merge, Quick e Heap fazem entre 0,7 e 1,4 milhão (≈ n log n), uma
+diferença de mil vezes, exatamente a proporção de tempo do perfil. A ordem entre os
+quadráticos também se explica pelas contagens:
+
+- o **Bubble** é o mais lento porque, além das comparações, faz ~623 milhões de trocas;
+- o **Selection** faz o mesmo número de comparações, mas só ~50 mil trocas, e leva um terço
+  do tempo;
+- o **Insertion** faz metade das comparações (~623 milhões, já que para assim que acha o lugar)
+  e é o mais rápido dos três.
+
+**Por que Merge, Quick e Heap quase não aparecem?** O gprof mede o tempo por **amostragem**:
+a cada 10 ms ("Each sample counts as 0.01 seconds") ele anota qual função estava executando.
+Esses três algoritmos terminam em poucos milissegundos cada, então recebem só 1 ou 2
+amostras (0,01 a 0,02 s), e o valor deles é estatisticamente impreciso. Para medi-los bem
+é preciso um n bem maior, ou rodar só um deles: `make profile N=1000000 ALG=merge`.
+
+**O que a coluna `calls` revela.** A contagem de chamadas não é amostrada, é exata, e confere
+com a análise dos algoritmos:
+
+| Função | Chamadas | Por quê |
+|---|---:|---|
+| `intercala` | 49.999 | o Merge faz exatamente **n − 1** intercalações |
+| `refazHeap` | 74.999 (+ 687.387 recursivas) | **n/2** chamadas na construção (25.000) + **n − 1** na extração (49.999); as recursivas são as descidas do sift-down: em média ~9 por chamada, nunca mais que log₂ n ≈ 15,6 |
+| `ordena` | 1 (+ 99.998 recursivas) | a árvore de recursão do Merge tem **2n − 1** nós |
+| `particiona` | 33.373 | uma partição por subvetor com 2 ou mais elementos; menos que n − 1 porque subvetores de tamanho 0 ou 1 não são particionados |
+
+No perfil plano, `ordena` e `quickSortRec` aparecem com **1** chamada porque o gprof
+separa a chamada externa das recursivas: no grafo de chamadas elas aparecem como
+`1+99998` e `1+66746`.
+
+**Por que `-O0`?** Com `-O2`, o compilador embute funções pequenas (`intercala`, `refazHeap`,
+`particiona`) dentro de quem as chama, e elas somem do perfil. Com `-O0` cada função continua
+separada, ao custo de tempos absolutos maiores que os do `make` normal.
+
+### Primeira tentativa: Windows (MSYS2)
+
+Antes da migração para o Linux, o projeto foi desenvolvido no Windows com MSYS2. Lá o
+binário com `-pg` era gerado e o `gmon.out` também, mas o perfil plano saía **vazio**
+(`no time accumulated`):
 
 | Verificação | Resultado |
 |---|---|
-| O `gmon.out` é gerado? | Sim (arquivo criado na raiz do projeto) |
+| O `gmon.out` é gerado? | Sim |
 | O binário está instrumentado? | Sim — o símbolo `_mcount` está presente |
 | O `gprof` lê o arquivo? | Sim, mas não encontra amostras |
 | O cabeçalho do `gmon.out` é válido? | **Não** — os primeiros bytes não correspondem ao formato esperado |
-| Versão do gprof | GNU Binutils 2.47.20260726 |
 
-Um teste de controle com um programa mínimo (duas funções, cerca de 1 segundo de
-execução) reproduziu exatamente o mesmo comportamento: `gmon.out` gerado, perfil
-plano vazio, `no time accumulated`.
+Um programa mínimo de teste reproduziu o mesmo comportamento: era uma **incompatibilidade
+do runtime do MinGW-w64 com o gprof**, não um defeito do projeto. O enunciado exige
+ambiente Linux; no WSL o gprof funcionou sem nenhuma mudança no Makefile.
 
-Conclusão: o runtime do MinGW-w64 grava o arquivo de amostras em um formato que o
-`gprof` desta toolchain não consegue interpretar. É uma **incompatibilidade de
-plataforma** (Windows + MSYS2/UCRT64), não um defeito do projeto.
+## 2. Cronometragem com `clock()`
 
-## 2. Alternativa adotada: cronometragem com `clock()`
-
-Como a amostragem por função não está disponível neste ambiente, a medição foi
-feita com o cronômetro já embutido no `sort_main`:
+Além do gprof, o `sort_main` mede o tempo de cada algoritmo com o cronômetro da biblioteca
+padrão:
 
 ```c
 clock_t ini = clock();
@@ -114,6 +152,10 @@ Sem o nome do algoritmo, os seis são executados sobre a mesma entrada. Com o no
 
 Ambiente: Windows 10/11, MSYS2 UCRT64, gcc 16.2.0, compilação `-O2`.
 Entrada: vetor de inteiros aleatórios entre 0 e 999.999, semente 42.
+
+> Medição feita antes da troca do pivô do Quick para o elemento do meio; a coluna `quick`
+> reflete o pivô no último elemento. Os resultados por tipo de entrada, já com o pivô do
+> meio, estão em [`docs/analise.md`](analise.md).
 
 ### Tempo de execução (ms)
 
@@ -210,21 +252,16 @@ reforça que a análise estática não substitui a conferência dos resultados.
 
 ## 5. Conclusão
 
-O `gprof` não pôde ser usado neste ambiente: o `gmon.out` é gerado, mas o formato
-não é compatível com o `gprof` disponível no MSYS2, e o perfil plano sai vazio. A
-limitação foi diagnosticada e documentada, e a medição foi feita com a
-cronometragem por `clock()` já presente no `sort_main`.
+No Linux (WSL), o `gprof` confirmou a análise assintótica: os três algoritmos O(n²) concentram
+99,8% do tempo de execução com n = 50.000, e a contagem exata de chamadas (`calls`) bate com a
+estrutura de cada algoritmo: n − 1 intercalações no Merge, n/2 + (n − 1) chamadas de
+`refazHeap` no Heap. Merge, Quick e Heap quase não aparecem porque terminam antes de
+acumular amostras de 10 ms.
 
-> **Pendente:** o enunciado exige ambiente Linux (nativo, WSL ou VirtualBox). O
-> perfil deve ser refeito no WSL com `make profile N=50000`, substituindo o
-> `docs/perfil_bruto.txt` atual, e esta seção deve ganhar as funções do topo do
-> perfil plano, a comparação com a teoria e a explicação de por que merge, quick e
-> heap quase não aparecem com n = 50.000.
+A cronometragem com `clock()` mostrou o mesmo quadro: dobrando ou decuplicando a entrada, os
+quadráticos crescem com o quadrado do tamanho, e em 100.000 elementos a diferença entre as
+duas classes chega a três ordens de grandeza.
 
-Os resultados confirmam a análise assintótica: dobrando ou decuplicando a entrada,
-os algoritmos quadráticos crescem com o quadrado do tamanho, enquanto merge, quick
-e heap crescem como n log n. Em 100.000 elementos, a diferença entre as duas
-classes chega a três ordens de grandeza.
-
-O processo também revelou um bug real de portabilidade nos contadores de métricas,
-que foi corrigido e verificado contra o valor analítico.
+O processo também revelou dois problemas de plataforma, ambos documentados: o `gprof` não
+funciona com o MinGW no Windows (resolvido com o WSL) e os contadores de 32 bits estouravam
+no Windows (resolvido com `unsigned long long`).

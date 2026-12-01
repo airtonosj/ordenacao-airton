@@ -3,61 +3,67 @@
         -:    2:#include "../algoritmos.h"
         -:    3:
         -:    4:/* 
-        -:    5: * particiona: Organiza o subvetor v[inicio..fim] colocando o pivô na posição correta.
-        -:    6: * Todos os elementos menores ou iguais ao pivô vão para a esquerda, e os maiores para a direita.
+        -:    5:- particiona: Organiza o subvetor v[inicio..fim] colocando o pivô na posição correta.
+        -:    6:- Otimização: escolhe o elemento do meio como pivô e troca com o fim.
         -:    7: */
-function particiona called 19 returned 100% blocks executed 100%
-       19:    8:static int particiona(int v[], int inicio, int fim, Metricas *m) {
-       19:    9:    int pivo = v[fim];  // Escolhemos o último elemento da sublista como pivô
-       19:   10:    int i = inicio - 1; // Limite da zona dos elementos menores ou iguais ao pivô
-        -:   11:
-       74:   12:    for (int j = inicio; j < fim; j++) {
-branch  0 taken 74%
-branch  1 taken 26% (fallthrough)
-       55:   13:        m->comparacoes++;
-       55:   14:        if (v[j] <= pivo) {
-branch  0 taken 69% (fallthrough)
-branch  1 taken 31%
-       38:   15:            i++;
-        -:   16:            // Desloca o elemento menor/igual para a zona da esquerda
-       38:   17:            int temp = v[i];
-       38:   18:            v[i] = v[j];
-       38:   19:            v[j] = temp;
-       38:   20:            m->trocas++;
-        -:   21:        }
-        -:   22:    }
-        -:   23:
-        -:   24:    // Posiciona o pivô no seu local definitivo (logo após a zona dos menores)
-       19:   25:    int temp = v[i + 1];
-       19:   26:    v[i + 1] = v[fim];
-       19:   27:    v[fim] = temp;
-       19:   28:    m->trocas++;
+function particiona called 19267 returned 100% blocks executed 100%
+    19267:    8:static int particiona(int v[], int inicio, int fim, Metricas *m) {
+        -:    9:    // Escolhe o elemento do meio e troca com o elemento final
+    19267:   10:    int meio = inicio + (fim - inicio) / 2;
+    19267:   11:    int tempPivo = v[meio];
+    19267:   12:    v[meio] = v[fim];
+    19267:   13:    v[fim] = tempPivo;
+        -:   14:
+    19267:   15:    int pivo = v[fim];  // O pivô agora é o elemento que veio do meio
+    19267:   16:    int i = inicio - 1; // Limite da zona dos elementos menores ou iguais ao pivô
+        -:   17:
+   411389:   18:    for (int j = inicio; j < fim; j++) {
+branch  0 taken 95%
+branch  1 taken 5% (fallthrough)
+   392122:   19:        m->comparacoes++;
+   392122:   20:        if (v[j] <= pivo) {
+branch  0 taken 49% (fallthrough)
+branch  1 taken 51%
+   193182:   21:            i++;
+        -:   22:            // Desloca o elemento menor/igual para a zona da esquerda
+   193182:   23:            int temp = v[i];
+   193182:   24:            v[i] = v[j];
+   193182:   25:            v[j] = temp;
+   193182:   26:            m->trocas++;
+        -:   27:        }
+        -:   28:    }
         -:   29:
-       19:   30:    return i + 1; // Retorna o índice onde o pivô ficou fixado
-        -:   31:}
-        -:   32:
-        -:   33:// Função recursiva que divide o problema em subproblemas menores
-function quickSortRec called 43 returned 100% blocks executed 100%
-       43:   34:static void quickSortRec(int v[], int inicio, int fim, Metricas *m) {
-       43:   35:    if (inicio < fim) {
-branch  0 taken 44% (fallthrough)
-branch  1 taken 56%
-       19:   36:        int p = particiona(v, inicio, fim, m); // Posiciona o pivô
+        -:   30:    // Posiciona o pivô no seu local definitivo
+    19267:   31:    int temp = v[i + 1];
+    19267:   32:    v[i + 1] = v[fim];
+    19267:   33:    v[fim] = temp;
+    19267:   34:    m->trocas++;
+        -:   35:
+    19267:   36:    return i + 1; // Retorna o índice onde o pivô ficou fixado
+        -:   37:}
+        -:   38:
+        -:   39:// Função recursiva que divide o problema em subproblemas menores
+function quickSortRec called 38545 returned 100% blocks executed 100%
+    38545:   40:static void quickSortRec(int v[], int inicio, int fim, Metricas *m) {
+    38545:   41:    if (inicio < fim) {
+branch  0 taken 50% (fallthrough)
+branch  1 taken 50%
+    19267:   42:        int p = particiona(v, inicio, fim, m); // Posiciona o pivô
 call    0 returned 100%
-       19:   37:        quickSortRec(v, inicio, p - 1, m);     // Ordena a metade dos menores (à esquerda)
+    19267:   43:        quickSortRec(v, inicio, p - 1, m);     // Ordena a metade dos menores (à esquerda)
 call    0 returned 100%
-       19:   38:        quickSortRec(v, p + 1, fim, m);        // Ordena a metade dos maiores (à direita)
+    19267:   44:        quickSortRec(v, p + 1, fim, m);        // Ordena a metade dos maiores (à direita)
 call    0 returned 100%
-        -:   39:    }
-       43:   40:}
-        -:   41:
-        -:   42:// Porta de entrada principal para a chamada do algoritmo
-function quickSort called 7 returned 100% blocks executed 100%
-        7:   43:void quickSort(int v[], int n, Metricas *m) {
-        7:   44:    if (n > 1) {
-branch  0 taken 71% (fallthrough)
-branch  1 taken 29%
-        5:   45:        quickSortRec(v, 0, n - 1, m);
+        -:   45:    }
+    38545:   46:}
+        -:   47:
+        -:   48:// Porta de entrada principal para a chamada do algoritmo
+function quickSort called 13 returned 100% blocks executed 100%
+       13:   49:void quickSort(int v[], int n, Metricas *m) {
+       13:   50:    if (n > 1) {
+branch  0 taken 85% (fallthrough)
+branch  1 taken 15%
+       11:   51:        quickSortRec(v, 0, n - 1, m);
 call    0 returned 100%
-        -:   46:    }
-        7:   47:}
+        -:   52:    }
+       13:   53:}
