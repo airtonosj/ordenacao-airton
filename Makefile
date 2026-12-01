@@ -78,11 +78,16 @@ profile: $(PROF_TARGET)
 	gprof ./$(PROF_TARGET)$(EXE) gmon.out > $(DOCS)/perfil_bruto.txt
 	@head -20 $(DOCS)/perfil_bruto.txt
 
+bench:
+	gcc -O2 src/bench.c src/basicos/*.c src/avancados/*.c -o bench_main
+	./bench_main
+	rm -f bench_main
+
 clean:
 	rm -f $(TARGET) $(TEST_TARGET) $(ALL_OBJS) $(ALL_OBJS:.o=.d)
 	rm -f $(COV_TARGET) $(COV_TARGET)-*.gcno $(COV_TARGET)-*.gcda *.gcov
-	rm -f $(PROF_TARGET) gmon.out bench_sort
+	rm -f $(PROF_TARGET) gmon.out bench_main bench_sort
 
-.PHONY: all test clean cppcheck coverage profile
+.PHONY: all test clean cppcheck coverage profile bench
 
 -include $(ALL_OBJS:.o=.d)
