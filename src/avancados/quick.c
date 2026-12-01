@@ -2,11 +2,17 @@
 #include "../algoritmos.h"
 
 /* 
- * particiona: Organiza o subvetor v[inicio..fim] colocando o pivô na posição correta.
- * Todos os elementos menores ou iguais ao pivô vão para a esquerda, e os maiores para a direita.
+- particiona: Organiza o subvetor v[inicio..fim] colocando o pivô na posição correta.
+- Otimização: escolhe o elemento do meio como pivô e troca com o fim.
  */
 static int particiona(int v[], int inicio, int fim, Metricas *m) {
-    int pivo = v[fim];  // Escolhemos o último elemento da sublista como pivô
+    // Escolhe o elemento do meio e troca com o elemento final
+    int meio = inicio + (fim - inicio) / 2;
+    int tempPivo = v[meio];
+    v[meio] = v[fim];
+    v[fim] = tempPivo;
+
+    int pivo = v[fim];  // O pivô agora é o elemento que veio do meio
     int i = inicio - 1; // Limite da zona dos elementos menores ou iguais ao pivô
 
     for (int j = inicio; j < fim; j++) {
@@ -21,7 +27,7 @@ static int particiona(int v[], int inicio, int fim, Metricas *m) {
         }
     }
 
-    // Posiciona o pivô no seu local definitivo (logo após a zona dos menores)
+    // Posiciona o pivô no seu local definitivo
     int temp = v[i + 1];
     v[i + 1] = v[fim];
     v[fim] = temp;
