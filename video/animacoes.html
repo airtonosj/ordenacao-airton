@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ordenação Animada</title>
+<style>
+  :root {
+    --bg: #fcfcfb; --surface: #ffffff; --surface-2: #f1f0ec; --border: #dddcd6;
+    --text: #0b0b0b; --text-2: #52514e; --muted: #8a8983;
+    --bar: #9aa7b8; --bar-text: #0b0b0b;
+    --cmp: #eda100; --swap: #e34948; --min: #2a78d6; --pivot: #6250d6; --cur: #1baf7a; --done: #008300;
+    --range: rgba(42,120,214,.08); --zone: rgba(0,131,0,.12);
+    --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300;
+    --hl: rgba(237,161,0,.22);
+    --t: .45s;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121211; --surface: #1a1a19; --surface-2: #232321; --border: #34342f;
+      --text: #f0efec; --text-2: #c3c2b7; --muted: #8d8c85;
+      --bar: #56637a; --bar-text: #f0efec;
+      --cmp: #c98500; --swap: #e66767; --min: #3987e5; --pivot: #9085e9; --cur: #199e70; --done: #0ca30c;
+      --range: rgba(57,135,229,.10); --zone: rgba(12,163,12,.16);
+      --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c;
+      --hl: rgba(201,133,0,.25);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #121211; --surface: #1a1a19; --surface-2: #232321; --border: #34342f;
+    --text: #f0efec; --text-2: #c3c2b7; --muted: #8d8c85;
+    --bar: #56637a; --bar-text: #f0efec;
+    --cmp: #c98500; --swap: #e66767; --min: #3987e5; --pivot: #9085e9; --cur: #199e70; --done: #0ca30c;
+    --range: rgba(57,135,229,.10); --zone: rgba(12,163,12,.16);
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c;
+    --hl: rgba(201,133,0,.25);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body { font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; min-height: 100vh; display: flex; flex-direction: column; }
+  button, select, input { font: inherit; color: inherit; }
+  code, .mono { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; }
+
+  header { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0 12px 0 0; font-weight: 650; }
+  .tabs { display: flex; gap: 4px; flex-wrap: wrap; flex: 1; }
+  .tab { border: 1px solid var(--border); background: var(--surface); padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 14px; }
+  .tab .k { color: var(--muted); font-size: 12px; margin-right: 6px; }
+  .tab[aria-selected="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .tab[aria-selected="true"] .k { color: inherit; opacity: .6; }
+  .icon-btn { border: 1px solid var(--border); background: var(--surface); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+
+  main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 540px; gap: 16px; padding: 16px 20px; }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
+
+  .stage-wrap { padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .titlebar { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  .titlebar h2 { margin: 0; font-size: 30px; letter-spacing: -.01em; }
+  .titlebar .cx { color: var(--text-2); font-size: 15px; }
+  .titlebar .file { margin-left: auto; color: var(--muted); font-size: 13px; }
+
+  .stage { position: relative; width: 100%; overflow: hidden; }
+  .bar { position: absolute; border-radius: 6px 6px 3px 3px; background: var(--bar); color: var(--bar-text);
+    display: flex; align-items: flex-start; justify-content: center; font-weight: 700; padding-top: 6px;
+    transition: left var(--t) ease, top var(--t) ease, height var(--t) ease, background-color .2s, opacity .3s, box-shadow .2s; }
+  .bar.cmp { background: var(--cmp); color: #111; }
+  .bar.swap { background: var(--swap); color: #fff; }
+  .bar.min { background: var(--min); color: #fff; }
+  .bar.pivot { background: var(--pivot); color: #fff; }
+  .bar.cur { background: var(--cur); color: #fff; }
+  .bar.done { background: var(--done); color: #fff; }
+  .bar.out { opacity: .35; }
+  .bar.ghost { background: transparent; border: 2px dashed var(--border); color: var(--muted); font-weight: 500; }
+  .bar.lifted { box-shadow: 0 10px 24px rgba(0,0,0,.35); }
+  .band { position: absolute; border-radius: 10px; transition: left var(--t), width var(--t), top var(--t), height var(--t), opacity .3s; pointer-events: none; }
+  .band.range { background: var(--range); border: 1px dashed var(--min); }
+  .band.zone { background: var(--zone); }
+  .idx { position: absolute; text-align: center; font-size: 12px; color: var(--muted); }
+  .ptr { position: absolute; text-align: center; font-size: 13px; font-weight: 700; color: var(--text); transition: left var(--t); white-space: nowrap; }
+  .ptr::before { content: "▲"; display: block; font-size: 10px; color: var(--text-2); line-height: 1; }
+  .rowlabel { position: absolute; left: 0; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .tree line { stroke: var(--border); stroke-width: 2; }
+  .tree circle { stroke: var(--surface); stroke-width: 2; transition: fill .2s, opacity .3s; }
+  .tree text { font-weight: 700; font-size: 15px; text-anchor: middle; dominant-baseline: central; }
+
+  .caption { font-size: 22px; line-height: 1.4; min-height: 3.2em; padding: 14px 18px; border-radius: 12px; background: var(--surface-2); }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--text-2); }
+  .legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+
+  .side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .counters { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 16px; }
+  .counter .lab { font-size: 13px; color: var(--text-2); }
+  .counter .num { font-size: 44px; font-weight: 750; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .counter.bump .num { animation: bump .35s; }
+  @keyframes bump { 40% { transform: scale(1.12); } }
+  .expect { grid-column: 1 / -1; font-size: 13px; color: var(--text-2); }
+  .expect.ok { color: var(--done); font-weight: 650; }
+  .code { padding: 12px 0; font-size: 13.5px; overflow: auto; max-height: 52vh; }
+  .code .ln { display: block; padding: 1px 14px; white-space: pre; border-left: 3px solid transparent; }
+  .code .ln .n { display: inline-block; width: 2.2em; color: var(--muted); user-select: none; }
+  .code .ln.on { background: var(--hl); border-left-color: var(--cmp); }
+
+  footer { padding: 0 20px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 16px; }
+  .controls .grp { display: flex; align-items: center; gap: 6px; }
+  .controls button { border: 1px solid var(--border); background: var(--surface-2); border-radius: 8px; padding: 6px 12px; cursor: pointer; min-width: 42px; }
+  .controls button.primary { background: var(--text); color: var(--bg); border-color: var(--text); min-width: 90px; }
+  .controls select, .controls input[type=text] { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; }
+  .controls label { font-size: 13px; color: var(--text-2); }
+  .progress { flex: 1; min-width: 160px; }
+  .progress input { width: 100%; }
+  .hint { font-size: 12px; color: var(--muted); }
+  body.clean footer .controls, body.clean header .tabs, body.clean .hint { display: none; }
+
+  /* cena: gráfico */
+  .chart-wrap { padding: 8px 0; }
+  .chart svg { width: 100%; height: auto; display: block; }
+  .chart .grid line { stroke: var(--border); stroke-width: 1; }
+  .chart .axis text { fill: var(--text-2); font-size: 13px; }
+  .chart .series path { fill: none; stroke-width: 2.5; }
+  .chart .series circle { stroke: var(--surface); stroke-width: 2; }
+  .chart .lbl { font-size: 13px; fill: var(--text); font-weight: 600; }
+  .tooltip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 13px; box-shadow: 0 6px 18px rgba(0,0,0,.25); opacity: 0; transition: opacity .15s; }
+  table.data { border-collapse: collapse; font-size: 14px; width: 100%; }
+  table.data th, table.data td { border-bottom: 1px solid var(--border); padding: 6px 8px; text-align: right; font-variant-numeric: tabular-nums; }
+  table.data th:first-child, table.data td:first-child { text-align: left; }
+  details summary { cursor: pointer; color: var(--text-2); font-size: 14px; }
+
+  /* cena: estouro */
+  .odo { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 30px 0; }
+  .odo .big { font-size: 64px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+  .odo .bits { font-family: ui-monospace, Consolas, monospace; font-size: 20px; letter-spacing: 2px; color: var(--text-2); word-break: break-all; text-align: center; }
+  .odo .bits b { color: var(--swap); }
+  .odo .eq { font-size: 22px; text-align: center; }
+  .odo .warn { color: var(--swap); }
+  @media (max-width: 600px) { .odo .big { font-size: 36px; } .titlebar h2 { font-size: 22px; } .caption { font-size: 17px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Ordenação em C · animações</h1>
+  <nav class="tabs" id="tabs" role="tablist"></nav>
+  <button class="icon-btn" id="themeBtn" title="Alternar tema claro/escuro">◐ tema</button>
+</header>
+
+<main>
+  <section class="panel stage-wrap">
+    <div class="titlebar">
+      <h2 id="title"></h2><span class="cx" id="cx"></span><span class="file mono" id="file"></span>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div class="stage" id="stage"></div>
+    <div class="caption" id="caption" aria-live="polite"></div>
+  </section>
+  <aside class="side">
+    <div class="panel counters" id="countersPanel">
+      <div class="counter" id="cComp"><div class="lab">comparações</div><div class="num" id="nComp">0</div></div>
+      <div class="counter" id="cTro"><div class="lab" id="lTro">trocas</div><div class="num" id="nTro">0</div></div>
+      <div class="expect" id="expect"></div>
+    </div>
+    <div class="panel code mono" id="code"></div>
+  </aside>
+</main>
+
+<footer>
+  <div class="panel controls" id="controls">
+    <div class="grp">
+      <button id="bFirst" title="Início (Home)">⏮</button>
+      <button id="bPrev" title="Passo anterior (←)">◀</button>
+      <button id="bPlay" class="primary" title="Play/Pausa (espaço)">▶ Play</button>
+      <button id="bNext" title="Próximo passo (→)">▶</button>
+      <button id="bLast" title="Fim (End)">⏭</button>
+    </div>
+    <div class="grp progress"><input type="range" id="prog" min="0" max="0" value="0" aria-label="Passo"></div>
+    <span class="mono" id="stepLbl">0/0</span>
+    <div class="grp"><label for="speed">velocidade</label><input type="range" id="speed" min="0.25" max="4" step="0.25" value="1"><span id="speedLbl" class="mono">1×</span></div>
+    <div class="grp" id="inputGrp"><label for="preset">entrada</label>
+      <select id="preset">
+        <option value="5,1,4,2,8">exemplo do teste {5,1,4,2,8}</option>
+        <option value="1,2,3,4,5">ordenado do teste {1,2,3,4,5}</option>
+        <option value="1,2,3,4,5,6,7,8,9,10,11,12">ordenado (12)</option>
+        <option value="8,7,6,5,4,3,2,1">invertido (8)</option>
+        <option value="3,1,3,2,1,3,2">duplicatas</option>
+        <option value="rand">aleatório (10)</option>
+        <option value="custom">personalizado…</option>
+      </select>
+      <input type="text" id="custom" placeholder="ex.: 9,4,7,1" size="14" hidden>
+    </div>
+    <div class="grp" id="pivotGrp" hidden><label for="pivot">pivô</label>
+      <select id="pivot"><option value="meio">meio (exigido)</option><option value="ultimo">último (código atual)</option></select>
+    </div>
+  </div>
+  <div class="hint">Atalhos: <b>espaço</b> play/pausa · <b>← →</b> passo · <b>Home/End</b> · <b>1–9</b> trocar cena · <b>H</b> esconder controles (modo gravação) · <b>T</b> tema</div>
+</footer>
+
+<script src="algoritmos.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+
+  /* ----- dados medidos (README / docs/perfil.md, gcc -O2, semente 42) ----- */
+  const MEDIDO = {
+    ns: [1000, 10000, 100000],
+    tempo: { bubble: [1, 123, 24016], selection: [2, 200, 18336], insertion: [0.5, 33, 2943], merge: [0.5, 1, 14], quick: [0.5, 1, 10], heap: [0.5, 1, 13] },
+    comp: { bubble: [499200, 49994535, 4999844889], selection: [499500, 49995000, 4999950000], insertion: [248005, 24855183, 2504999962], merge: [8713, 120439, 1536713], quick: [10054, 166471, 1999033], heap: [16856, 235266, 3019735] },
+  };
+  const NOMES = { bubble: 'Bubble', selection: 'Selection', insertion: 'Insertion', merge: 'Merge', quick: 'Quick', heap: 'Heap' };
+  const SERIE = { bubble: 's1', selection: 's2', insertion: 's3', merge: 's4', quick: 's5', heap: 's6' };
+
+  /* contagens esperadas em tests/test_basic.c */
+  const ESPERADO = {
+    bubble:    { '5,1,4,2,8': [9, 4], '1,2,3,4,5': [4, 0] },
+    selection: { '5,1,4,2,8': [10, 2], '1,2,3,4,5': [10, 0] },
+    insertion: { '5,1,4,2,8': [7, 4], '1,2,3,4,5': [4, 0] },
+  };
+
+  const CENAS = [
+    { id: 'metricas', tipo: 'algo' },
+    { id: 'bubble', tipo: 'algo' }, { id: 'selection', tipo: 'algo' }, { id: 'insertion', tipo: 'algo' },
+    { id: 'merge', tipo: 'algo' }, { id: 'quick', tipo: 'algo' }, { id: 'heap', tipo: 'algo' },
+    { id: 'crescimento', tipo: 'chart', nome: 'n² × n log n' },
+    { id: 'estouro', tipo: 'odo', nome: 'Estouro de 32 bits' },
+  ];
+
+  const st = { cena: 1, frames: [], k: 0, playing: false, speed: 1, timer: null, entrada: [5, 1, 4, 2, 8], entradaKey: '5,1,4,2,8' };
+  const bars = new Map();
+
+  /* ----- abas ----- */
+  CENAS.forEach((c, i) => {
+    const b = document.createElement('button');
+    b.className = 'tab'; b.setAttribute('role', 'tab');
+    b.innerHTML = `<span class="k">${i + 1}</span>${c.tipo === 'algo' ? ALGOS[c.id].nome.replace(' Sort', '') : c.nome}`;
+    b.onclick = () => irCena(i);
+    $('tabs').appendChild(b);
+  });
+
+  function legenda(id) {
+    const L = {
+      metricas: [['cmp', 'comparando'], ['swap', 'troca / movimentação'], ['done', 'pronto']],
+      bubble: [['cmp', 'comparando'], ['swap', 'trocando'], ['done', 'posição final']],
+      selection: [['min', 'menor atual'], ['cmp', 'comparando'], ['swap', 'trocando'], ['done', 'posição final']],
+      insertion: [['cmp', 'comparando'], ['swap', 'deslocado'], ['min', 'chave encaixada'], ['done', 'parte ordenada']],
+      merge: [['cmp', 'comparando'], ['swap', 'copiado para aux'], ['min', 'trecho intercalado'], ['done', 'ordenado']],
+      quick: [['pivot', 'pivô'], ['cmp', 'comparando'], ['swap', 'trocando'], ['done', 'pivô fixado']],
+      heap: [['cur', 'pai'], ['cmp', 'filho comparado'], ['min', 'maior até agora'], ['swap', 'trocando'], ['done', 'fora do heap (pronto)']],
+    }[id] || [];
+    $('legend').innerHTML = L.map(([c, t]) => `<span style="--c:var(--${c})">${t}</span>`).join('');
+  }
+
+  /* ----- troca de cena ----- */
+  function irCena(i) {
+    pausar();
+    st.cena = i;
+    [...$('tabs').children].forEach((b, j) => b.setAttribute('aria-selected', j === i ? 'true' : 'false'));
+    const c = CENAS[i];
+    $('stage').innerHTML = ''; bars.clear();
+    $('legend').innerHTML = '';
+    const algo = c.tipo === 'algo';
+    $('countersPanel').hidden = !algo;
+    $('inputGrp').hidden = !algo || (ALGOS[c.id] && ALGOS[c.id].fixo);
+    $('pivotGrp').hidden = c.id !== 'quick';
+    if (algo) {
+      const A = ALGOS[c.id];
+      $('title').textContent = A.nome; $('cx').textContent = A.complexidade; $('file').textContent = A.arquivo;
+      $('lTro').textContent = A.rotuloTrocas;
+      legenda(c.id);
+      renderCodigo(A.codigo);
+      gerar();
+    } else if (c.tipo === 'chart') {
+      $('title').textContent = 'Crescimento: n² × n log n'; $('cx').textContent = 'tempos medidos com ./sort_main'; $('file').textContent = 'docs/perfil.md';
+      renderCodigo([[null, '/* 10× mais dados: */'], [null, '/*   O(n²)      → ~100× mais tempo */'], [null, '/*   O(n log n) → ~12–16× mais tempo */'], [null, ''], [null, '$ ./sort_main 1000'], [null, '$ ./sort_main 10000'], [null, '$ ./sort_main 100000']]);
+      montarGrafico();
+    } else {
+      $('title').textContent = 'Estouro do contador de 32 bits'; $('cx').textContent = 'bug real encontrado no projeto'; $('file').textContent = 'src/metricas.h';
+      renderCodigo([[ 'a', '/* antes */'], ['a', 'unsigned long comparacoes;  /* 32 bits no Windows */'], [null, ''], ['b', '/* depois */'], ['b', 'unsigned long long comparacoes;  /* 64 bits em todo lugar */'], ['b', 'printf("%llu", m.comparacoes);']]);
+      montarEstouro();
+    }
+  }
+
+  function lerEntrada() {
+    const p = $('preset').value;
+    $('custom').hidden = p !== 'custom';
+    let v;
+    if (p === 'rand') v = Array.from({ length: 10 }, () => 1 + Math.floor(Math.random() * 99));
+    else if (p === 'custom') v = $('custom').value.split(/[^-\d]+/).filter(Boolean).map(Number).slice(0, 16);
+    else v = p.split(',').map(Number);
+    if (!v.length) v = [5, 1, 4, 2, 8];
+    st.entrada = v; st.entradaKey = p === 'custom' || p === 'rand' ? v.join(',') : p;
+  }
+
+  function gerar() {
+    const c = CENAS[st.cena];
+    if (c.tipo !== 'algo') return;
+    const A = ALGOS[c.id];
+    st.frames = A.gera(st.entrada.slice(), { pivo: $('pivot').value });
+    $('stage').innerHTML = ''; bars.clear();
+    montarPalco();
+    st.k = 0;
+    $('prog').max = st.frames.length - 1;
+    mostrar(0, true);
+  }
+
+  /* ----- palco ----- */
+  let G = null;
+  function montarPalco() {
+    const c = CENAS[st.cena];
+    const f0 = st.frames[0];
+    const n = f0.main.length;
+    const W = $('stage').clientWidth || 800;
+    const vals = f0.main.map(x => x.v);
+    const vmin = Math.min(...vals), vmax = Math.max(...vals);
+    const temAuxPre = st.frames.some(f => f.aux) || st.frames.some(f => f.lifted) || c.id === 'heap';
+    const maxH = Math.min(temAuxPre ? 170 : 260, Math.max(110, window.innerHeight * (temAuxPre ? 0.19 : 0.3)));
+    const temUp = st.frames.some(f => f.lifted);
+    const temAux = st.frames.some(f => f.aux);
+    const temArv = c.id === 'heap';
+    const arvH = temArv ? 230 : 0;
+    const top0 = 20 + arvH;
+    const upBase = top0 + maxH;
+    const mainBase = temUp ? upBase + 40 + maxH : top0 + maxH;
+    const auxBase = mainBase + 70 + maxH;
+    const total = (temAux ? auxBase : mainBase) + 70;
+    const slot = Math.min(110, W / n);
+    const off = (W - slot * n) / 2;
+    G = { n, W, slot, off, maxH, upBase, mainBase, auxBase, temAux, temArv, arvH,
+      h: v => vmax === vmin ? maxH * 0.6 : 34 + (v - vmin) / (vmax - vmin) * (maxH - 34),
+      x: i => off + i * slot + slot * 0.12, bw: slot * 0.76 };
+    const s = $('stage');
+    s.style.height = total + 'px';
+    s.innerHTML = '';
+    const band = (cls) => { const d = document.createElement('div'); d.className = 'band ' + cls; d.style.opacity = 0; s.appendChild(d); return d; };
+    G.range = band('range'); G.zone = band('zone');
+    for (let i = 0; i < n; i++) {
+      const d = document.createElement('div'); d.className = 'idx';
+      d.style.left = (off + i * slot) + 'px'; d.style.width = slot + 'px'; d.style.top = (mainBase + 4) + 'px';
+      d.textContent = i; s.appendChild(d);
+    }
+    if (temAux) {
+      const l = document.createElement('div'); l.className = 'rowlabel'; l.textContent = 'aux[ ]'; l.style.top = (mainBase + 48) + 'px'; s.appendChild(l);
+      for (let i = 0; i < n; i++) {
+        const d = document.createElement('div'); d.className = 'idx';
+        d.style.left = (off + i * slot) + 'px'; d.style.width = slot + 'px'; d.style.top = (auxBase + 4) + 'px';
+        d.textContent = i; s.appendChild(d);
+      }
+    }
+    if (temUp) { const l = document.createElement('div'); l.className = 'rowlabel'; l.textContent = 'na mão'; l.style.top = '4px'; s.appendChild(l); }
+    G.ptrLayer = document.createElement('div'); s.appendChild(G.ptrLayer);
+    if (temArv) {
+      G.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      G.svg.setAttribute('class', 'tree'); G.svg.setAttribute('width', W); G.svg.setAttribute('height', arvH);
+      G.svg.style.position = 'absolute'; G.svg.style.left = 0; G.svg.style.top = '6px';
+      s.appendChild(G.svg);
+    }
+    G.depth = document.createElement('div'); G.depth.className = 'rowlabel'; G.depth.style.top = '4px'; G.depth.style.left = 'auto'; G.depth.style.right = '0'; s.appendChild(G.depth);
+  }
+
+  function classeDe(f, i, row) {
+    if (row === 'aux') return f.auxMarks[i] || '';
+    if (f.marks[i]) return f.marks[i];
+    if (f.done.includes(i)) return 'done';
+    if (f.heapN !== null && i >= f.heapN) return 'out';
+    return '';
+  }
+
+  function posBar(el, item, idx, base, cls) {
+    const h = G.h(item.v);
+    el.style.left = G.x(idx) + 'px';
+    el.style.width = G.bw + 'px';
+    el.style.height = h + 'px';
+    el.style.top = (base - h) + 'px';
+    el.className = 'bar ' + cls + (item.ghost ? ' ghost' : '');
+    el.textContent = item.v;
+    el.style.fontSize = Math.max(12, Math.min(22, G.slot * 0.32)) + 'px';
+  }
+
+  function desenhar(f) {
+    const s = $('stage');
+    const vistos = new Set();
+    const usar = (item, idx, base, cls) => {
+      let el = bars.get(item.id);
+      if (!el) { el = document.createElement('div'); el.style.opacity = 0; s.appendChild(el); bars.set(item.id, el); requestAnimationFrame(() => { el.style.opacity = ''; }); }
+      posBar(el, item, idx, base, cls);
+      vistos.add(item.id);
+    };
+    f.main.forEach((it, i) => { if (it) usar(it, i, G.mainBase, classeDe(f, i, 'main')); });
+    if (f.aux) f.aux.forEach((it, i) => { if (it) usar(it, i, G.auxBase, classeDe(f, i, 'aux')); });
+    if (f.lifted) { usar(f.lifted.item, f.lifted.idx, G.upBase, 'swap lifted'); }
+    for (const [id, el] of bars) if (!vistos.has(id)) { el.remove(); bars.delete(id); }
+
+    const faixa = (el, r, pad) => {
+      if (!r) { el.style.opacity = 0; return; }
+      el.style.opacity = 1;
+      el.style.left = (G.off + r[0] * G.slot + 2) + 'px';
+      el.style.width = ((r[1] - r[0] + 1) * G.slot - 4) + 'px';
+      el.style.top = (G.mainBase - G.maxH - pad) + 'px';
+      el.style.height = (G.maxH + pad + 24) + 'px';
+    };
+    faixa(G.range, f.range, 12); faixa(G.zone, f.zone, 4);
+
+    const porIdx = {};
+    f.ptrs.forEach(p => { (porIdx[p.idx] = porIdx[p.idx] || []).push(p.label); });
+    G.ptrLayer.innerHTML = Object.entries(porIdx).map(([i, ls]) =>
+      `<div class="ptr" style="left:${G.off + i * G.slot}px;width:${G.slot}px;top:${G.mainBase + 22}px">${ls.join('<br>')}</div>`).join('');
+
+    G.depth.textContent = f.depth !== null && f.depth !== undefined ? `profundidade da recursão: ${f.depth}` : '';
+    if (G.svg) desenharArvore(f);
+  }
+
+  function desenharArvore(f) {
+    const n = f.main.length, W = G.W, H = G.arvH;
+    const niveis = Math.floor(Math.log2(n)) + 1;
+    const pos = i => { const L = Math.floor(Math.log2(i + 1)); const p = i + 1 - 2 ** L; return [((p + 0.5) / 2 ** L) * W, 24 + L * ((H - 48) / Math.max(1, niveis - 1))]; };
+    const r = Math.max(14, Math.min(22, W / (2 ** (niveis - 1)) / 2.6));
+    let out = '';
+    for (let i = 1; i < n; i++) { const [x1, y1] = pos(i), [x2, y2] = pos(Math.floor((i - 1) / 2)); const fora = f.heapN !== null && i >= f.heapN; out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" opacity="${fora ? 0.15 : 1}"/>`; }
+    for (let i = 0; i < n; i++) {
+      const [x, y] = pos(i); const c = classeDe(f, i, 'main');
+      const cor = c && c !== 'out' ? `var(--${c})` : 'var(--bar)';
+      const op = c === 'out' || (f.done.includes(i) && !f.marks[i]) ? 0.35 : 1;
+      out += `<g opacity="${op}"><circle cx="${x}" cy="${y}" r="${r}" fill="${cor}"/><text x="${x}" y="${y}" fill="${c === 'cmp' ? '#111' : '#fff'}">${f.main[i].v}</text></g>`;
+    }
+    G.svg.innerHTML = out;
+  }
+
+  /* ----- código ----- */
+  function renderCodigo(linhas) {
+    $('code').innerHTML = linhas.map(([tag, t], i) => `<span class="ln" data-tag="${tag || ''}"><span class="n">${i + 1}</span>${esc(t)}</span>`).join('');
+  }
+  const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  function realcar(tag) {
+    let primeiro = null;
+    $('code').querySelectorAll('.ln').forEach(l => { const on = !!tag && l.dataset.tag === tag; l.classList.toggle('on', on); if (on && !primeiro) primeiro = l; });
+    if (primeiro) { const box = $('code'); const t = primeiro.offsetTop - box.clientHeight / 3; box.scrollTo({ top: t, behavior: 'smooth' }); }
+  }
+
+  /* ----- passo a passo ----- */
+  let ultimo = { comp: 0, tro: 0 };
+  function mostrar(k, sem) {
+    const c = CENAS[st.cena];
+    if (c.tipo === 'odo') return mostrarEstouro(k);
+    if (c.tipo !== 'algo') return;
+    st.k = Math.max(0, Math.min(k, st.frames.length - 1));
+    const f = st.frames[st.k];
+    desenhar(f);
+    $('caption').textContent = f.msg;
+    $('nComp').textContent = f.comp.toLocaleString('pt-BR');
+    $('nTro').textContent = f.tro.toLocaleString('pt-BR');
+    if (!sem) {
+      if (f.comp !== ultimo.comp) pulsar('cComp');
+      if (f.tro !== ultimo.tro) pulsar('cTro');
+    }
+    ultimo = { comp: f.comp, tro: f.tro };
+    realcar(f.line);
+    $('prog').value = st.k; $('stepLbl').textContent = `${st.k + 1}/${st.frames.length}`;
+    const e = ESPERADO[c.id] && ESPERADO[c.id][st.entradaKey];
+    const fim = st.k === st.frames.length - 1;
+    const ex = $('expect');
+    if (e) {
+      ex.textContent = fim && f.comp === e[0] && f.tro === e[1]
+        ? `✓ bate com tests/test_basic.c: ${e[0]} comparações, ${e[1]} ${ALGOS[c.id].rotuloTrocas}`
+        : `tests/test_basic.c espera: ${e[0]} comparações, ${e[1]} ${ALGOS[c.id].rotuloTrocas}`;
+      ex.className = 'expect' + (fim ? ' ok' : '');
+    } else { ex.textContent = ''; ex.className = 'expect'; }
+  }
+  function pulsar(id) { const el = $(id); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+
+  function total() { const c = CENAS[st.cena]; return c.tipo === 'odo' ? ODO.length : st.frames.length; }
+  function tocar() {
+    if (st.k >= total() - 1) st.k = -1;
+    st.playing = true; $('bPlay').textContent = '⏸ Pausa';
+    const passo = () => {
+      if (!st.playing) return;
+      if (st.k >= total() - 1) { pausar(); return; }
+      mostrar(st.k + 1);
+      st.timer = setTimeout(passo, 1000 / st.speed);
+    };
+    passo();
+  }
+  function pausar() { st.playing = false; clearTimeout(st.timer); $('bPlay').textContent = '▶ Play'; }
+
+  $('bPlay').onclick = () => (st.playing ? pausar() : tocar());
+  $('bNext').onclick = () => { pausar(); mostrar(st.k + 1); };
+  $('bPrev').onclick = () => { pausar(); mostrar(st.k - 1); };
+  $('bFirst').onclick = () => { pausar(); mostrar(0); };
+  $('bLast').onclick = () => { pausar(); mostrar(total() - 1); };
+  $('prog').oninput = e => { pausar(); mostrar(+e.target.value); };
+  $('speed').oninput = e => {
+    st.speed = +e.target.value; $('speedLbl').textContent = st.speed + '×';
+    document.documentElement.style.setProperty('--t', Math.min(0.45, 0.9 / st.speed) + 's');
+  };
+  $('preset').onchange = () => { lerEntrada(); if ($('preset').value !== 'custom') gerar(); };
+  $('custom').onchange = () => { lerEntrada(); gerar(); };
+  $('pivot').onchange = () => gerar();
+  $('themeBtn').onclick = alternarTema;
+  function alternarTema() {
+    const r = document.documentElement;
+    r.setAttribute('data-theme', r.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    if (CENAS[st.cena].tipo === 'chart') montarGrafico();
+  }
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT' && e.target.type === 'text') return;
+    if (e.key === ' ') { e.preventDefault(); $('bPlay').click(); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); $('bNext').click(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); $('bPrev').click(); }
+    else if (e.key === 'Home') $('bFirst').click();
+    else if (e.key === 'End') $('bLast').click();
+    else if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('clean');
+    else if (e.key === 't' || e.key === 'T') alternarTema();
+    else if (/^[1-9]$/.test(e.key) && +e.key <= CENAS.length) irCena(+e.key - 1);
+  });
+  let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { const c = CENAS[st.cena]; if (c.tipo === 'algo') { const k = st.k; $('stage').innerHTML = ''; bars.clear(); montarPalco(); mostrar(k, true); } else if (c.tipo === 'chart') montarGrafico(); }, 150); });
+
+  /* ----- cena: gráfico de crescimento (escala log) ----- */
+  function montarGrafico() {
+    const s = $('stage'); s.style.height = 'auto';
+    const fmt = v => v < 1 ? '<1' : v.toLocaleString('pt-BR');
+    const W = Math.max(320, s.clientWidth || 800), H = Math.min(440, Math.max(300, window.innerHeight * 0.45));
+    const m = { l: 70, r: 120, t: 16, b: 40 };
+    const xs = i => m.l + i * (W - m.l - m.r) / 2;
+    const lo = Math.log10(0.5), hi = Math.log10(30000);
+    const ys = v => m.t + (1 - (Math.log10(v) - lo) / (hi - lo)) * (H - m.t - m.b);
+    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Tempo de execução em escala logarítmica para n = 1.000, 10.000 e 100.000"><g class="grid">`;
+    [1, 10, 100, 1000, 10000].forEach(v => { svg += `<line x1="${m.l}" x2="${W - m.r}" y1="${ys(v)}" y2="${ys(v)}"/>`; });
+    svg += `</g><g class="axis">`;
+    [1, 10, 100, 1000, 10000].forEach(v => { svg += `<text x="${m.l - 10}" y="${ys(v)}" text-anchor="end" dominant-baseline="central">${v.toLocaleString('pt-BR')} ms</text>`; });
+    MEDIDO.ns.forEach((n, i) => { svg += `<text x="${xs(i)}" y="${H - 12}" text-anchor="middle">n = ${n.toLocaleString('pt-BR')}</text>`; });
+    svg += `</g><g class="series">`;
+    const fins = [];
+    Object.keys(MEDIDO.tempo).forEach(a => {
+      const d = MEDIDO.tempo[a]; const cor = `var(--${SERIE[a]})`;
+      svg += `<path d="${d.map((v, i) => (i ? 'L' : 'M') + xs(i) + ' ' + ys(v)).join(' ')}" stroke="${cor}"/>`;
+      d.forEach((v, i) => { svg += `<circle cx="${xs(i)}" cy="${ys(v)}" r="5" fill="${cor}" data-a="${a}" data-i="${i}"/>`; });
+      fins.push({ a, y: ys(d[2]) });
+    });
+    fins.sort((p, q) => p.y - q.y);
+    for (let i = 1; i < fins.length; i++) if (fins[i].y - fins[i - 1].y < 16) fins[i].y = fins[i - 1].y + 16;
+    svg += `</g>`;
+    fins.forEach(f => { svg += `<text class="lbl" x="${xs(2) + 12}" y="${f.y}" dominant-baseline="central">${NOMES[f.a]}</text>`; });
+    svg += `<g class="hits">`;
+    Object.keys(MEDIDO.tempo).forEach(a => MEDIDO.tempo[a].forEach((v, i) => { svg += `<circle cx="${xs(i)}" cy="${ys(v)}" r="14" fill="transparent" data-a="${a}" data-i="${i}"/>`; }));
+    svg += `</g></svg>`;
+    const legenda = Object.keys(MEDIDO.tempo).map(a => `<span style="--c:var(--${SERIE[a]})">${NOMES[a]}</span>`).join('');
+    const linhas = Object.keys(MEDIDO.tempo).map(a => `<tr><td>${NOMES[a]}</td>${MEDIDO.tempo[a].map(fmt).map(v => `<td>${v}</td>`).join('')}<td>${(MEDIDO.tempo[a][2] / Math.max(1, MEDIDO.tempo[a][1])).toFixed(0)}×</td></tr>`).join('');
+    s.innerHTML = `<div class="legend" style="margin-bottom:8px">${legenda}</div><div class="chart">${svg}</div><div class="tooltip" id="tip"></div>
+      <details style="margin-top:8px"><summary>ver tabela (ms)</summary><table class="data"><thead><tr><th>algoritmo</th><th>n=1.000</th><th>n=10.000</th><th>n=100.000</th><th>10k→100k</th></tr></thead><tbody>${linhas}</tbody></table></details>`;
+    const tip = $('tip');
+    s.querySelectorAll('.hits circle').forEach(c => {
+      c.addEventListener('mouseenter', () => {
+        const a = c.dataset.a, i = +c.dataset.i;
+        tip.innerHTML = `<b>${NOMES[a]}</b> · n = ${MEDIDO.ns[i].toLocaleString('pt-BR')}<br>${fmt(MEDIDO.tempo[a][i])} ms · ${MEDIDO.comp[a][i].toLocaleString('pt-BR')} comparações`;
+        const r = c.getBoundingClientRect(), sr = s.getBoundingClientRect();
+        tip.style.left = Math.min(sr.width - 230, r.left - sr.left + 16) + 'px'; tip.style.top = (r.top - sr.top - 10) + 'px'; tip.style.opacity = 1;
+      });
+      c.addEventListener('mouseleave', () => { tip.style.opacity = 0; });
+    });
+    $('caption').textContent = 'Escala logarítmica: cada linha da grade é 10× mais tempo. Em n = 100.000, os quadráticos levam segundos e os n log n, milissegundos: cerca de mil vezes de diferença.';
+    $('stepLbl').textContent = '–'; $('prog').max = 0;
+  }
+
+  /* ----- cena: estouro de 32 bits ----- */
+  const LIM = 4294967296;
+  const ODO = [
+    { v: 4294967290, msg: 'Um unsigned long no Windows tem 32 bits: o maior valor é 4.294.967.295.' },
+    { v: 4294967293, msg: 'O selection com n = 100.000 faz quase 5 bilhões de comparações. O contador vai subindo...' },
+    { v: 4294967295, msg: 'Chegou no máximo: todos os 32 bits valem 1.' },
+    { v: 4294967296, msg: 'Mais uma comparação e o contador "dá a volta" e vira 0, igual a um hodômetro.' },
+    { v: 4294967297, msg: '...e continua contando a partir do zero, sem nenhum aviso.' },
+    { v: 4999950000, fim: true, msg: 'Resultado impresso: 704.982.704. Esperado: n(n−1)/2 = 4.999.950.000. Diferença: exatamente 2³². Correção: unsigned long long + %llu.' },
+  ];
+  function montarEstouro() {
+    const s = $('stage'); s.style.height = 'auto';
+    s.innerHTML = `<div class="odo"><div class="big mono" id="oBig"></div><div class="bits" id="oBits"></div><div class="eq" id="oEq"></div></div>`;
+    st.k = 0; $('prog').max = ODO.length - 1;
+    mostrarEstouro(0);
+  }
+  function mostrarEstouro(k) {
+    st.k = Math.max(0, Math.min(k, ODO.length - 1));
+    const o = ODO[st.k];
+    const v32 = o.v % LIM;
+    $('oBig').innerHTML = v32.toLocaleString('pt-BR') + (o.v >= LIM ? ' <span class="warn">⚠</span>' : '');
+    const bits = v32.toString(2).padStart(32, '0');
+    $('oBits').innerHTML = (o.v >= LIM ? '<b>1</b>│' : '<span style="opacity:.3">0</span>│') + bits.replace(/(.{8})(?=.)/g, '$1 ');
+    $('oEq').innerHTML = o.fin || o.fim ? `real: <b>${o.v.toLocaleString('pt-BR')}</b> · impresso: <b class="warn">${v32.toLocaleString('pt-BR')}</b> · diferença = 2³² = 4.294.967.296` :
+      (o.v >= LIM ? `valor real: ${o.v.toLocaleString('pt-BR')} (precisaria do 33º bit)` : '');
+    $('caption').textContent = o.msg;
+    realcar(o.fim ? 'b' : 'a');
+    $('prog').value = st.k; $('stepLbl').textContent = `${st.k + 1}/${ODO.length}`;
+  }
+
+  lerEntrada();
+  irCena(1);
+})();
+</script>
+</body>
+</html>

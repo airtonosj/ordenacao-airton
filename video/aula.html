@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aula de Ordenação</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #eef2f7; --paper: #ffffff; --ink: #1b2330; --ink-2: #4a5568; --muted: #8a94a6; --line: #dfe5ee;
+    --azul: #2a78d6; --laranja: #eb6834; --verde: #1a9e4a; --amarelo: #f2b100; --roxo: #6250d6; --vermelho: #e34948; --rosa: #e87ba4;
+    --pele: #f1c9a5; --camisa: #7b8aa3;
+    --marca: rgba(242,177,0,.38);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #10141b; --paper: #1a202b; --ink: #f2f4f8; --ink-2: #c3cad6; --muted: #8b95a7; --line: #2c3442;
+      --camisa: #5b6a85; --marca: rgba(242,177,0,.30);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #10141b; --paper: #1a202b; --ink: #f2f4f8; --ink-2: #c3cad6; --muted: #8b95a7; --line: #2c3442;
+    --camisa: #5b6a85; --marca: rgba(242,177,0,.30);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden; }
+  body { font-family: "Nunito", system-ui, "Segoe UI", sans-serif; }
+
+  /* palco 16:9 fixo, escalado para caber na janela */
+  #deck { position: absolute; width: 1600px; height: 900px; left: 50%; top: 50%; transform-origin: center center; }
+  .slide { position: absolute; inset: 0; padding: 64px 80px 70px; display: none; }
+  .slide.on { display: block; animation: entra .5s ease; }
+  @keyframes entra { from { opacity: 0; transform: translateY(14px); } }
+
+  .kicker { display: inline-block; align-self: flex-start; font-weight: 900; font-size: 22px; letter-spacing: .08em; text-transform: uppercase; color: #fff; background: var(--cor, var(--azul)); padding: 6px 16px; border-radius: 999px; }
+  h1 { font-size: 76px; line-height: 1.02; margin: 18px 0 10px; font-weight: 900; letter-spacing: -.02em; }
+  h2 { font-size: 58px; line-height: 1.05; margin: 16px 0 6px; font-weight: 900; letter-spacing: -.015em; }
+  .sub { font-size: 30px; color: var(--ink-2); font-weight: 700; margin: 0; }
+  mark { background: linear-gradient(transparent 55%, var(--marca) 55%); color: inherit; padding: 0 4px; }
+
+  .grid2 { display: grid; grid-template-columns: 1.15fr .85fr; gap: 48px; margin-top: 30px; height: 600px; }
+  .ilustra { background: var(--paper); border-radius: 28px; position: relative; overflow: hidden; box-shadow: 0 10px 30px rgba(20,30,60,.08); }
+  .ilustra .tag { position: absolute; left: 24px; top: 20px; font-weight: 800; font-size: 20px; color: var(--muted); }
+  .ilustra .estado { position: absolute; right: 24px; top: 18px; font-weight: 900; font-size: 22px; padding: 4px 14px; border-radius: 999px; background: var(--bg); transition: background .2s, color .2s; }
+  .estado.cmp { background: var(--amarelo); color: #111; }
+  .estado.swap { background: var(--vermelho); color: #fff; }
+  .estado.ok { background: var(--verde); color: #fff; }
+  .palco { position: absolute; inset: 60px 24px 24px; }
+
+  .regra { background: var(--paper); border-left: 10px solid var(--cor, var(--azul)); border-radius: 18px; padding: 20px 26px; font-size: 30px; font-weight: 800; line-height: 1.25; }
+  .regra small { display: block; font-size: 18px; color: var(--muted); font-weight: 800; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 6px; }
+  ul.passos { list-style: none; padding: 0; margin: 24px 0 0; display: flex; flex-direction: column; gap: 16px; }
+  ul.passos li { font-size: 28px; line-height: 1.3; font-weight: 700; padding-left: 52px; position: relative; opacity: 0; transform: translateX(-12px); transition: opacity .35s, transform .35s; }
+  ul.passos li.vis { opacity: 1; transform: none; }
+  ul.passos li::before { content: attr(data-i); position: absolute; left: 0; top: 0; width: 38px; height: 38px; border-radius: 50%; background: var(--cor, var(--azul)); color: #fff; font-weight: 900; font-size: 22px; display: grid; place-items: center; }
+  ul.passos li.dica::before { content: "💡"; background: transparent; font-size: 28px; }
+  ul.passos li.alerta::before { content: "⚠️"; background: transparent; font-size: 28px; }
+
+  /* bonecos */
+  .item { position: absolute; bottom: 0; transition: left .5s ease, bottom .5s ease, transform .5s ease, opacity .3s; display: flex; flex-direction: column; align-items: center; }
+  .boneco .cabeca { width: 46px; height: 46px; border-radius: 50%; background: var(--pele); border: 3px solid rgba(0,0,0,.12); position: relative; }
+  .boneco .cabeca::after { content: ""; position: absolute; left: 11px; right: 11px; top: 26px; height: 7px; border-bottom: 3px solid #6b4a2f; border-radius: 0 0 10px 10px; }
+  .boneco .corpo { width: 62px; border-radius: 22px 22px 8px 8px; background: var(--camisa); margin-top: 4px; display: flex; justify-content: center; padding-top: 10px; color: #fff; font-weight: 900; font-size: 26px; transition: background .2s, height .5s; }
+  .boneco .coroa { height: 30px; font-size: 26px; line-height: 30px; opacity: 0; transition: opacity .2s; }
+  .boneco.pivot .coroa { opacity: 1; }
+  .boneco.cmp .corpo { background: var(--amarelo); color: #111; }
+  .boneco.swap .corpo { background: var(--vermelho); }
+  .boneco.min .corpo { background: var(--azul); }
+  .boneco.pivot .corpo { background: var(--roxo); }
+  .boneco.cur .corpo { background: var(--roxo); }
+  .boneco.done .corpo { background: var(--verde); }
+  .boneco.out { opacity: .35; }
+  .carta { width: 88px; height: 124px; border-radius: 12px; background: #fff; border: 3px solid #cfd6e2; box-shadow: 0 6px 14px rgba(0,0,0,.12); color: #c62828; font-weight: 900; font-size: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: border-color .2s, box-shadow .2s, background .2s; }
+  .carta small { font-size: 26px; line-height: 1; }
+  .carta.cmp { border-color: var(--amarelo); box-shadow: 0 0 0 5px var(--amarelo); }
+  .carta.swap { border-color: var(--vermelho); box-shadow: 0 0 0 5px var(--vermelho); }
+  .carta.min { border-color: var(--azul); box-shadow: 0 0 0 5px var(--azul); }
+  .carta.done { background: #e6f6ea; border-color: var(--verde); }
+  .carta.ghost { opacity: .22; border-style: dashed; box-shadow: none; }
+  .carta.mao { transform: rotate(-6deg); box-shadow: 0 16px 30px rgba(0,0,0,.25); }
+  .rotulo { position: absolute; font-weight: 800; color: var(--muted); font-size: 18px; text-transform: uppercase; letter-spacing: .06em; }
+  .faixa { position: absolute; bottom: -10px; height: 12px; border-radius: 6px; background: var(--azul); opacity: 0; transition: left .4s, width .4s, opacity .3s; }
+  .arvore line { stroke: var(--line); stroke-width: 4; }
+  .arvore circle { stroke: var(--paper); stroke-width: 4; transition: fill .25s; }
+  .arvore text { font-weight: 900; font-size: 26px; fill: #fff; text-anchor: middle; dominant-baseline: central; }
+
+  /* cena: busca no dicionário */
+  .busca { display: grid; grid-template-rows: auto 1fr auto 1fr; gap: 6px; height: 100%; }
+  .busca h4 { margin: 4px 0 0; font-size: 24px; font-weight: 900; }
+  .busca .linha { display: grid; grid-template-columns: repeat(32, 1fr); gap: 4px; align-items: end; }
+  .pag { height: 64px; border-radius: 6px; background: var(--bg); display: grid; place-items: center; font-size: 13px; font-weight: 800; color: var(--muted); transition: background .2s, opacity .3s; }
+  .pag.olhou { background: var(--amarelo); color: #111; }
+  .pag.fora { opacity: .2; }
+  .pag.achou { background: var(--verde); color: #fff; }
+  .contador { font-size: 26px; font-weight: 900; }
+  .contador b { font-size: 40px; color: var(--azul); }
+
+  /* cena: apertos de mão */
+  .roda line { stroke: var(--amarelo); stroke-width: 3; opacity: .9; }
+  .roda circle { fill: var(--azul); }
+  .roda text { fill: #fff; font-weight: 900; font-size: 22px; text-anchor: middle; dominant-baseline: central; }
+  table.tab { width: 100%; border-collapse: collapse; font-size: 25px; font-weight: 800; white-space: nowrap; }
+  table.tab th { font-size: 16px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; text-align: right; padding: 10px 14px; }
+  table.tab td { text-align: right; padding: 14px; border-top: 2px solid var(--line); font-variant-numeric: tabular-nums; }
+  table.tab th:first-child, table.tab td:first-child { text-align: left; }
+  table.tab .lento { color: var(--vermelho); }
+  table.tab .rapido { color: var(--verde); }
+
+  /* resumo */
+  .cards6 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 30px; }
+  .cardA { background: var(--paper); border-radius: 22px; padding: 22px 24px; border-top: 10px solid var(--c); box-shadow: 0 8px 24px rgba(20,30,60,.07); opacity: 0; transform: translateY(10px); transition: opacity .35s, transform .35s; }
+  .cardA.vis { opacity: 1; transform: none; }
+  .cardA h3 { margin: 0 0 4px; font-size: 32px; font-weight: 900; }
+  .cardA .ana { font-size: 22px; color: var(--ink-2); font-weight: 700; min-height: 2.6em; }
+  .cardA .v { margin-top: 10px; display: inline-block; font-size: 20px; font-weight: 900; padding: 4px 12px; border-radius: 999px; color: #fff; }
+  .v.lento { background: var(--vermelho); } .v.rapido { background: var(--verde); }
+
+  /* capa e ponte */
+  .capa { display: flex; flex-direction: column; justify-content: center; height: 100%; }
+  .capa .fila { position: relative; height: 260px; margin-top: 40px; }
+  .icones { display: flex; gap: 28px; margin-top: 30px; }
+  .ico { background: var(--paper); border-radius: 24px; padding: 26px 30px; flex: 1; box-shadow: 0 8px 24px rgba(20,30,60,.07); opacity: 0; transform: translateY(10px); transition: opacity .35s, transform .35s; }
+  .ico.vis { opacity: 1; transform: none; }
+  .ico .e { font-size: 64px; line-height: 1; }
+  .ico h3 { font-size: 34px; margin: 12px 0 6px; font-weight: 900; }
+  .ico p { font-size: 24px; color: var(--ink-2); font-weight: 700; margin: 0; }
+
+  /* rodapé */
+  .rodape { position: absolute; left: 80px; right: 80px; bottom: 24px; display: flex; align-items: center; gap: 14px; color: var(--muted); font-weight: 800; font-size: 18px; }
+  .rodape .barra { flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+  .rodape .barra i { display: block; height: 100%; background: var(--azul); transition: width .3s; }
+  body.limpo .rodape { display: none; }
+  .ajuda { position: fixed; right: 12px; bottom: 8px; font: 12px system-ui, sans-serif; color: var(--muted); }
+  body.limpo .ajuda { display: none; }
+</style>
+</head>
+<body>
+<div id="deck"></div>
+<div class="ajuda">→ / espaço: avançar · ←: voltar · P: pausar animação · H: esconder rodapé · T: tema · F: tela cheia</div>
+<script src="algoritmos.js"></script>
+<script>
+(function () {
+  'use strict';
+  const deck = document.getElementById('deck');
+
+  /* ---------- conteúdo da aula ---------- */
+  const SLIDES = [
+    { id: 'capa', cor: 'var(--azul)', tipo: 'capa',
+      html: `<div class="capa"><span class="kicker">Estrutura de Dados · Trabalho prático</span>
+        <h1>Seis jeitos de<br><mark>colocar as coisas em ordem</mark></h1>
+        <p class="sub">Airton Junior e José Mauro</p>
+        <div class="fila" id="filaCapa"></div></div>`,
+      anim: { algo: 'bubble', entrada: [6, 2, 9, 4, 7, 1, 8, 3, 5], modo: 'boneco', alvo: 'filaCapa', vel: 450 } },
+
+    { id: 'ordenar', cor: 'var(--azul)', kicker: 'Antes de tudo', titulo: 'O que é <mark>ordenar</mark>?',
+      regra: 'Ordenar é colocar uma coleção numa sequência: do menor para o maior, de A a Z…',
+      passos: ['Lista de chamada em ordem alfabética', 'Contatos do celular', 'Ranking de um jogo, do maior para o menor', { t: 'Para o computador, tudo vira número. Aqui vamos ordenar <b>alunos pela altura</b>.', c: 'dica' }],
+      anim: { custom: 'bagunca' } },
+
+    { id: 'porque', cor: 'var(--azul)', kicker: 'Antes de tudo', titulo: 'Por que <mark>ordenar</mark>?',
+      regra: 'Porque é muito mais rápido achar algo numa lista ordenada.',
+      passos: ['Procurar a página 23 olhando uma por uma: 23 olhadas', 'No dicionário você abre no meio e joga metade fora', 'A cada olhada, metade some: só 5 olhadas!', { t: 'Com 1 milhão de páginas: cerca de 20 olhadas.', c: 'dica' }],
+      anim: { custom: 'busca' } },
+
+    { id: 'algoritmo', cor: 'var(--laranja)', kicker: 'Vocabulário', titulo: 'O que é um <mark>algoritmo</mark>?', tipo: 'icones',
+      regra: 'É uma receita: passos bem definidos que sempre chegam ao resultado.',
+      icones: [
+        { e: '👀', h: 'Comparar', p: 'Olhar dois valores e perguntar: quem é maior?' },
+        { e: '🔄', h: 'Trocar / mover', p: 'Mudar elementos de lugar.' },
+        { e: '🔢', h: 'Contar', p: 'Nosso programa conta cada comparação e cada troca.' },
+      ] },
+
+    { id: 'medir', cor: 'var(--laranja)', kicker: 'Vocabulário', titulo: 'Como saber quem é <mark>mais rápido</mark>?',
+      regra: 'Em vez de só cronometrar, contamos os passos. Menos passos = mais rápido.',
+      passos: ['Comparação: olhar dois alunos e ver quem é mais alto', 'Troca: dois alunos trocam de lugar', 'Movimentação: um aluno anda para outra posição', { t: 'O cronômetro muda de computador para computador; a contagem não.', c: 'dica' }],
+      anim: { algo: 'metricas', entrada: null, modo: 'boneco', vel: 1300 } },
+
+    { id: 'bubble', cor: 'var(--azul)', kicker: 'Algoritmo 1 · Bubble Sort', titulo: 'A fila da educação física',
+      regra: 'Olhe dois vizinhos. Se o da esquerda for mais alto, eles trocam.',
+      passos: ['O professor anda pela fila comparando vizinhos', 'O mais alto vai sendo empurrado até o fim, como uma bolha subindo', 'Repete a volta até ninguém precisar trocar', { t: 'Se numa volta inteira ninguém trocou, a fila já está pronta: pode parar!', c: 'dica' }],
+      anim: { algo: 'bubble', entrada: [5, 1, 4, 2, 8], modo: 'boneco' } },
+
+    { id: 'selection', cor: 'var(--laranja)', kicker: 'Algoritmo 2 · Selection Sort', titulo: 'Procurando o mais baixo',
+      regra: 'Procure o mais baixo de quem falta e coloque-o na frente.',
+      passos: ['Olha a fila inteira e marca o mais baixo (azul)', 'Ele troca de lugar com o primeiro da vez', 'Repete com o resto da fila', { t: 'Sempre olha todo mundo: faz muitas comparações, mas pouquíssimas trocas.', c: 'dica' }],
+      anim: { algo: 'selection', entrada: [5, 1, 4, 2, 8], modo: 'boneco' } },
+
+    { id: 'insertion', cor: 'var(--verde)', kicker: 'Algoritmo 3 · Insertion Sort', titulo: 'Arrumando as cartas na mão',
+      regra: 'Pegue a próxima carta e encaixe-a no lugar certo entre as que já estão arrumadas.',
+      passos: ['A primeira carta sozinha já está "arrumada"', 'Pega a próxima e vai empurrando as maiores para a direita', 'Quando acha uma menor ou igual, encaixa', { t: 'Se as cartas já vêm quase em ordem, quase não há trabalho.', c: 'dica' }],
+      anim: { algo: 'insertion', entrada: [5, 1, 4, 2, 8], modo: 'carta' } },
+
+    { id: 'merge', cor: 'var(--amarelo)', kicker: 'Algoritmo 4 · Merge Sort', titulo: 'Dividir para conquistar',
+      regra: 'Divida o monte ao meio até sobrar uma carta; depois junte os montes já ordenados.',
+      passos: ['Um monte de 1 carta já está ordenado', 'Juntar dois montes ordenados é fácil: compara só o topo de cada um', 'As cartas descem para a mesa (vetor auxiliar) e voltam em ordem', { t: 'Precisa de uma mesa extra, mas é rápido sempre.', c: 'dica' }],
+      anim: { algo: 'merge', entrada: [6, 3, 8, 1, 7, 2, 5, 4], modo: 'carta', vel: 650 } },
+
+    { id: 'quick', cor: 'var(--roxo)', kicker: 'Algoritmo 5 · Quick Sort', titulo: 'O aluno do meio vira a régua',
+      regra: 'Escolha um aluno (o pivô 👑). Os mais baixos vão para a esquerda, os mais altos para a direita.',
+      passos: ['O pivô é o aluno do meio da fila', 'Depois da divisão, o pivô já está no lugar certo para sempre', 'Repete a mesma coisa em cada grupo', { t: 'Se a régua fosse sempre o último de uma fila já arrumada, um grupo ficaria vazio e o outro enorme: fica lento!', c: 'alerta' }],
+      anim: { algo: 'quick', entrada: [5, 7, 1, 8, 3, 6, 2, 4], modo: 'boneco', pivo: 'meio', vel: 750 } },
+
+    { id: 'heap', cor: 'var(--rosa)', kicker: 'Algoritmo 6 · Heap Sort', titulo: 'A pirâmide de chefes',
+      regra: 'Monte uma pirâmide onde cada chefe é maior que os dois de baixo. O maior fica no topo.',
+      passos: ['Monta a pirâmide: quem é maior que o chefe sobe', 'O topo é o maior de todos: ele sai e vai para o fim da fila', 'Quem fica no topo desce até achar o lugar; repete', { t: 'Rápido sempre e não precisa de mesa extra.', c: 'dica' }],
+      anim: { algo: 'heap', entrada: [4, 9, 2, 7, 5, 8, 1], modo: 'arvore', vel: 850 } },
+
+    { id: 'lento', cor: 'var(--vermelho)', kicker: 'Lento × rápido', titulo: 'Por que uns são <mark>muito</mark> mais lentos?',
+      regra: 'Bubble, Selection e Insertion comparam "quase todo mundo com todo mundo".',
+      passos: ['Com 8 alunos: 28 apertos de mão', 'Dobrou a turma? O trabalho fica ~4 vezes maior', 'Merge, Quick e Heap dividem ao meio e evitam isso', { t: 'Com 100 mil números: segundos contra milissegundos.', c: 'dica' }],
+      anim: { custom: 'apertos' } },
+
+    { id: 'resumo', cor: 'var(--azul)', kicker: 'Resumo', titulo: 'Os seis, em uma frase', tipo: 'resumo' },
+
+    { id: 'ponte', cor: 'var(--verde)', tipo: 'ponte',
+      html: `<div class="capa"><span class="kicker" style="--cor:var(--verde)">Agora por dentro</span>
+        <h1>Entendida a ideia,<br>vamos ver <mark>o código em C</mark></h1>
+        <p class="sub">Cada passo da animação corresponde a uma linha do programa, e os números batem com os testes.</p>
+        <div class="fila" id="filaPonte"></div></div>`,
+      anim: { algo: 'quick', entrada: [6, 2, 9, 4, 7, 1, 8, 3, 5], modo: 'boneco', alvo: 'filaPonte', pivo: 'meio', vel: 450 } },
+  ];
+  const RESUMO = [
+    ['Bubble', 'Vizinhos trocam até o mais alto chegar ao fim', 'lento', 'var(--azul)'],
+    ['Selection', 'Procura o menor e o coloca na frente', 'lento', 'var(--laranja)'],
+    ['Insertion', 'Cartas na mão: encaixa cada uma no lugar', 'lento', 'var(--verde)'],
+    ['Merge', 'Divide ao meio e junta montes ordenados', 'rapido', 'var(--amarelo)'],
+    ['Quick', 'Pivô do meio separa baixos e altos', 'rapido', 'var(--roxo)'],
+    ['Heap', 'Pirâmide de chefes: o maior sai do topo', 'rapido', 'var(--rosa)'],
+  ];
+
+  /* ---------- montagem dos slides ---------- */
+  SLIDES.forEach((s, i) => {
+    const el = document.createElement('section');
+    el.className = 'slide'; el.style.setProperty('--cor', s.cor);
+    if (s.tipo === 'capa' || s.tipo === 'ponte') el.innerHTML = s.html;
+    else if (s.tipo === 'icones') {
+      el.innerHTML = `<span class="kicker">${s.kicker}</span><h2>${s.titulo}</h2>
+        <div class="regra" style="margin-top:26px"><small>A ideia</small>${s.regra}</div>
+        <div class="icones">${s.icones.map(c => `<div class="ico frag"><div class="e">${c.e}</div><h3>${c.h}</h3><p>${c.p}</p></div>`).join('')}</div>`;
+    } else if (s.tipo === 'resumo') {
+      el.innerHTML = `<span class="kicker">${s.kicker}</span><h2>${s.titulo}</h2>
+        <div class="cards6">${RESUMO.map(([n, a, v, c]) => `<div class="cardA frag" style="--c:${c}"><h3>${n}</h3><div class="ana">${a}</div><span class="v ${v}">${v === 'lento' ? 'lento: n²' : 'rápido: n log n'}</span></div>`).join('')}</div>`;
+    } else {
+      el.innerHTML = `<span class="kicker">${s.kicker}</span><h2>${s.titulo}</h2>
+        <div class="grid2">
+          <div class="ilustra"><span class="tag">${s.anim && s.anim.algo ? ALGOS[s.anim.algo].nome : ''}</span><span class="estado" id="estado-${i}"></span><div class="palco" id="palco-${i}"></div></div>
+          <div><div class="regra"><small>A regra</small>${s.regra}</div>
+            <ul class="passos">${s.passos.map((p, k) => typeof p === 'string' ? `<li class="frag" data-i="${k + 1}">${p}</li>` : `<li class="frag ${p.c}">${p.t}</li>`).join('')}</ul></div>
+        </div>`;
+    }
+    el.insertAdjacentHTML('beforeend', `<div class="rodape"><span>${i + 1}/${SLIDES.length}</span><div class="barra"><i style="width:${(i + 1) / SLIDES.length * 100}%"></i></div><span>Ordenação em C</span></div>`);
+    deck.appendChild(el);
+  });
+
+  /* ---------- renderizador de bonecos / cartas / árvore a partir dos quadros ---------- */
+  function classe(f, i, row) {
+    if (row === 'aux') return f.auxMarks[i] || '';
+    if (f.marks[i]) return f.marks[i];
+    if (f.done.includes(i)) return 'done';
+    if (f.heapN !== null && f.heapN !== undefined && i >= f.heapN) return 'out';
+    return '';
+  }
+  function criaPalco(box, modo, frames) {
+    box.innerHTML = '';
+    const W = box.clientWidth, H = box.clientHeight;
+    const n = frames[0].main.length;
+    const vals = frames[0].main.map(x => x.v), vmin = Math.min(...vals), vmax = Math.max(...vals);
+    const temAux = frames.some(f => f.aux), temMao = frames.some(f => f.lifted);
+    const slot = Math.min(140, W / n);
+    const off = (W - slot * n) / 2;
+    const els = new Map();
+    let arv = null, faixa = null;
+    if (modo === 'arvore') {
+      arv = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      arv.setAttribute('class', 'arvore'); arv.setAttribute('width', W); arv.setAttribute('height', H - 130);
+      arv.style.position = 'absolute'; arv.style.left = 0; arv.style.top = 0; box.appendChild(arv);
+      const r = document.createElement('div'); r.className = 'rotulo'; r.textContent = 'a fila (vetor)'; r.style.left = '0'; r.style.bottom = '104px'; box.appendChild(r);
+    }
+    if (temAux) { const r = document.createElement('div'); r.className = 'rotulo'; r.textContent = 'mesa (vetor auxiliar)'; r.style.left = '0'; r.style.bottom = '146px'; box.appendChild(r); }
+    if (temMao) { const r = document.createElement('div'); r.className = 'rotulo'; r.textContent = 'na mão'; r.style.left = '0'; r.style.top = '0'; box.appendChild(r); }
+    if (temAux) { faixa = document.createElement('div'); faixa.className = 'faixa'; box.appendChild(faixa); }
+    const baseMain = temAux ? 190 : (modo === 'arvore' ? 0 : 20);
+    const baseAux = 0, baseMao = 200;
+    const alturaBoneco = v => vmax === vmin ? 150 : 90 + (v - vmin) / (vmax - vmin) * Math.min(230, H - 200);
+
+    function item(it) {
+      let el = els.get(it.id);
+      if (!el) {
+        el = document.createElement('div');
+        if (modo === 'carta') el.innerHTML = `<div class="carta"><span></span><small>♥</small></div>`;
+        else el.innerHTML = `<div class="boneco"><div class="coroa">👑</div><div class="cabeca"></div><div class="corpo"></div></div>`;
+        el.className = 'item'; el.style.opacity = 0; box.appendChild(el); els.set(it.id, el);
+        requestAnimationFrame(() => { el.style.opacity = ''; });
+      }
+      return el;
+    }
+    function por(it, idx, base, cls) {
+      const el = item(it);
+      const larg = modo === 'carta' ? 88 : 62;
+      const escala = modo === 'arvore' ? 0.62 : 1;
+      el.style.left = (off + idx * slot + (slot - larg * escala) / 2) + 'px';
+      el.style.bottom = base + 'px';
+      el.style.transform = escala !== 1 ? `scale(${escala})` : '';
+      el.style.transformOrigin = 'bottom left';
+      if (modo === 'carta') {
+        const c = el.firstChild; c.className = 'carta ' + cls + (it.ghost ? ' ghost' : '');
+        c.firstChild.textContent = it.v;
+      } else {
+        const b = el.firstChild; b.className = 'boneco ' + cls;
+        b.querySelector('.corpo').style.height = (modo === 'arvore' ? 70 : alturaBoneco(it.v)) + 'px';
+        b.querySelector('.corpo').textContent = it.v;
+      }
+      return el;
+    }
+    function desenhar(f) {
+      const vistos = new Set();
+      f.main.forEach((it, i) => { if (it) { por(it, i, baseMain, classe(f, i, 'main')); vistos.add(it.id); } });
+      if (f.aux) f.aux.forEach((it, i) => { if (it) { por(it, i, baseAux, classe(f, i, 'aux')); vistos.add(it.id); } });
+      if (f.lifted) { const el = por(f.lifted.item, f.lifted.idx, baseMao, 'swap'); if (modo === 'carta') el.firstChild.classList.add('mao'); vistos.add(f.lifted.item.id); }
+      for (const [id, el] of els) if (!vistos.has(id)) { el.remove(); els.delete(id); }
+      if (faixa) {
+        if (f.range) { faixa.style.opacity = .8; faixa.style.left = (off + f.range[0] * slot) + 'px'; faixa.style.width = ((f.range[1] - f.range[0] + 1) * slot) + 'px'; faixa.style.bottom = (baseMain - 14) + 'px'; }
+        else faixa.style.opacity = 0;
+      }
+      if (arv) desenhaArvore(f);
+    }
+    function desenhaArvore(f) {
+      const nn = f.main.length, AW = W, AH = H - 140, niveis = Math.floor(Math.log2(nn)) + 1;
+      const pos = i => { const L = Math.floor(Math.log2(i + 1)); const p = i + 1 - 2 ** L; return [((p + 0.5) / 2 ** L) * AW, 40 + L * ((AH - 80) / Math.max(1, niveis - 1))]; };
+      const cor = c => ({ cmp: 'var(--amarelo)', swap: 'var(--vermelho)', min: 'var(--azul)', cur: 'var(--roxo)', pivot: 'var(--roxo)', done: 'var(--verde)' }[c] || 'var(--camisa)');
+      let s = '';
+      for (let i = 1; i < nn; i++) { const [x1, y1] = pos(i), [x2, y2] = pos((i - 1) >> 1); const fora = f.heapN !== null && i >= f.heapN; s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" opacity="${fora ? .15 : 1}"/>`; }
+      for (let i = 0; i < nn; i++) {
+        const [x, y] = pos(i), c = classe(f, i, 'main'), fora = c === 'out' || (f.done.includes(i) && !f.marks[i]);
+        s += `<g opacity="${fora ? .25 : 1}"><circle cx="${x}" cy="${y}" r="32" fill="${cor(c)}"/><text x="${x}" y="${y}"${c === 'cmp' ? ' style="fill:#111"' : ''}>${f.main[i].v}</text></g>`;
+      }
+      s += `<text x="${AW - 12}" y="${AH - 10}" style="fill:var(--muted);font-size:18px;text-anchor:end">${f.heapN ? '👑 o topo é sempre o maior' : ''}</text>`;
+      arv.innerHTML = s;
+    }
+    return { desenhar };
+  }
+
+  function rotuloEstado(f) {
+    const m = Object.values(f.marks).concat(Object.values(f.auxMarks || {}));
+    if (m.includes('swap')) return ['swap', 'trocando'];
+    if (m.includes('cmp')) return ['cmp', 'comparando'];
+    if (f.done.length && f.done.length === f.main.length) return ['ok', 'pronto!'];
+    return ['', ''];
+  }
+
+  /* ---------- animações especiais ---------- */
+  const ESPECIAIS = {
+    bagunca(box, estado) {
+      // alunos bagunçados -> organizados -> bagunçados...
+      const vals = [5, 2, 8, 3, 7, 1, 6, 4];
+      const mk = ord => ({ main: ord.map(v => ({ id: 'p' + v, v })), aux: null, lifted: null, marks: {}, auxMarks: {}, done: ord === vals ? [] : vals.map((_, i) => i), heapN: null, ptrs: [], range: null });
+      const frames = [mk(vals), mk(vals.slice().sort((a, b) => a - b))];
+      const p = criaPalco(box, 'boneco', frames);
+      let k = 0;
+      const passo = () => { p.desenhar(frames[k]); estado(k ? ['ok', 'em ordem'] : ['', 'bagunçado']); k = 1 - k; };
+      passo();
+      return setInterval(passo, 1800);
+    },
+    busca(box, estado) {
+      box.innerHTML = `<div class="busca">
+        <h4>📖 Uma por uma <span class="contador" style="float:right">olhadas: <b id="bL">0</b></span></h4><div class="linha" id="lin"></div>
+        <h4>✂️ Abrindo no meio <span class="contador" style="float:right">olhadas: <b id="bB">0</b></span></h4><div class="linha" id="bin"></div></div>`;
+      const N = 32, alvo = 23;
+      const mk = id => { const d = box.querySelector('#' + id); for (let i = 1; i <= N; i++) d.insertAdjacentHTML('beforeend', `<div class="pag">${i}</div>`); return [...d.children]; };
+      const L = mk('lin'), B = mk('bin');
+      // passos da busca binária
+      const passosB = []; let lo = 1, hi = N;
+      while (lo <= hi) { const m = (lo + hi) >> 1; passosB.push({ m, lo, hi }); if (m === alvo) break; if (m < alvo) lo = m + 1; else hi = m - 1; }
+      let t = 0;
+      const total = alvo + 6;
+      function quadro() {
+        L.forEach((d, i) => { d.className = 'pag' + (i + 1 < Math.min(t, alvo) ? ' olhou' : '') + (i + 1 === alvo && t >= alvo ? ' achou' : ''); });
+        box.querySelector('#bL').textContent = Math.min(t, alvo);
+        const kb = Math.min(passosB.length, Math.floor(t / 3));
+        B.forEach(d => { d.className = 'pag'; });
+        for (let s = 0; s < kb; s++) {
+          const { m, lo, hi } = passosB[s];
+          B.forEach((d, i) => { const p = i + 1; if (p < lo || p > hi) d.classList.add('fora'); });
+          B[m - 1].classList.add(m === alvo ? 'achou' : 'olhou');
+        }
+        box.querySelector('#bB').textContent = kb;
+        estado(t >= alvo ? ['ok', 'achou a página 23'] : ['cmp', 'procurando a página 23']);
+        t = t >= total ? 0 : t + 1;
+      }
+      quadro();
+      return setInterval(quadro, 420);
+    },
+    apertos(box, estado) {
+      const W = box.clientWidth, H = box.clientHeight;
+      box.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;height:100%;align-items:center">
+        <svg class="roda" id="roda" viewBox="0 0 400 400" style="width:100%;max-height:${H - 10}px"></svg>
+        <table class="tab"><thead><tr><th>alunos</th><th>todos × todos</th><th>dividindo</th></tr></thead><tbody>
+          <tr><td>8</td><td class="lento">28</td><td class="rapido">24</td></tr>
+          <tr><td>1.000</td><td class="lento">500 mil</td><td class="rapido">10 mil</td></tr>
+          <tr><td>100.000</td><td class="lento">5 bilhões</td><td class="rapido">1,7 milhão</td></tr>
+        </tbody></table></div>`;
+      const n = 8, cx = 200, cy = 200, R = 150;
+      const pt = i => [cx + R * Math.cos(-Math.PI / 2 + i * 2 * Math.PI / n), cy + R * Math.sin(-Math.PI / 2 + i * 2 * Math.PI / n)];
+      const pares = []; for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) pares.push([a, b]);
+      const svg = box.querySelector('#roda');
+      let k = 0;
+      function quadro() {
+        let s = '';
+        for (let q = 0; q < Math.min(k, pares.length); q++) { const [a, b] = pares[q]; const [x1, y1] = pt(a), [x2, y2] = pt(b); s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; }
+        for (let i = 0; i < n; i++) { const [x, y] = pt(i); s += `<circle cx="${x}" cy="${y}" r="26"/><text x="${x}" y="${y}">${i + 1}</text>`; }
+        s += `<text x="${cx}" y="${cy}" style="fill:var(--ink);font-size:44px">${Math.min(k, pares.length)}</text>`;
+        svg.innerHTML = s;
+        estado(k >= pares.length ? ['swap', '28 comparações'] : ['cmp', 'todo mundo × todo mundo']);
+        k = k > pares.length + 5 ? 0 : k + 1;
+      }
+      quadro();
+      return setInterval(quadro, 260);
+    },
+  };
+
+  /* ---------- controle da apresentação ---------- */
+  const st = { s: 0, f: 0, timer: null, pausado: false };
+  const slides = [...deck.children];
+
+  function pararAnim() { clearInterval(st.timer); clearTimeout(st.timer); st.timer = null; }
+  function iniciarAnim() {
+    pararAnim();
+    const s = SLIDES[st.s]; if (!s.anim) return;
+    const i = st.s;
+    const box = s.anim.alvo ? document.getElementById(s.anim.alvo) : document.getElementById('palco-' + i);
+    const est = document.getElementById('estado-' + i);
+    const estado = ([c, t]) => { if (est) { est.className = 'estado ' + c; est.textContent = t; } };
+    if (s.anim.custom) { st.timer = ESPECIAIS[s.anim.custom](box, estado); return; }
+    const A = ALGOS[s.anim.algo];
+    const frames = A.gera(s.anim.entrada ? s.anim.entrada.slice() : undefined, { pivo: s.anim.pivo || 'meio' });
+    const p = criaPalco(box, s.anim.modo, frames);
+    let k = 0;
+    const vel = s.anim.vel || 900;
+    const passo = () => {
+      if (st.pausado) { st.timer = setTimeout(passo, 200); return; }
+      p.desenhar(frames[k]); estado(rotuloEstado(frames[k]));
+      const fim = k === frames.length - 1;
+      k = fim ? 0 : k + 1;
+      st.timer = setTimeout(passo, fim ? 2600 : vel);
+    };
+    passo();
+  }
+  function mostrar() {
+    slides.forEach((el, i) => el.classList.toggle('on', i === st.s));
+    const frags = slides[st.s].querySelectorAll('.frag');
+    frags.forEach((el, i) => el.classList.toggle('vis', i < st.f));
+    try { history.replaceState(null, '', '#' + (st.s + 1)); } catch (e) {}
+  }
+  function irPara(s, f) { const mudou = s !== st.s; st.s = s; st.f = f; mostrar(); if (mudou || !st.timer) iniciarAnim(); }
+  function avancar() {
+    const n = slides[st.s].querySelectorAll('.frag').length;
+    if (st.f < n) { st.f++; mostrar(); }
+    else if (st.s < slides.length - 1) irPara(st.s + 1, 0);
+  }
+  function voltar() {
+    if (st.f > 0) { st.f--; mostrar(); }
+    else if (st.s > 0) irPara(st.s - 1, slides[st.s - 1].querySelectorAll('.frag').length);
+  }
+  function escala() { const k = Math.min(innerWidth / 1600, innerHeight / 900); deck.style.transform = `translate(-50%, -50%) scale(${k})`; }
+  addEventListener('resize', escala);
+  addEventListener('keydown', e => {
+    if (['ArrowRight', ' ', 'PageDown', 'Enter'].includes(e.key)) { e.preventDefault(); avancar(); }
+    else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); voltar(); }
+    else if (e.key === 'Home') irPara(0, 0);
+    else if (e.key === 'End') irPara(slides.length - 1, 0);
+    else if (e.key === 'p' || e.key === 'P') st.pausado = !st.pausado;
+    else if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('limpo');
+    else if (e.key === 't' || e.key === 'T') { const r = document.documentElement; r.setAttribute('data-theme', r.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); }
+    else if (e.key === 'f' || e.key === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
+  });
+  deck.addEventListener('click', avancar);
+  escala();
+  const ini = parseInt(location.hash.slice(1), 10);
+  irPara(ini >= 1 && ini <= slides.length ? ini - 1 : 0, 0);
+  if (!st.timer) iniciarAnim();
+})();
+</script>
+</body>
+</html>
