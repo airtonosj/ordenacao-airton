@@ -1,6 +1,6 @@
 # Ordenação em C
 
-**Integrantes:** Airton Junior, José Mauro · **Turma:** (a preencher)
+**Integrantes:** Airton Junior, José Mauro · **Turma:** Algoritmos e Estruturas de Dados — BCT/UFMA
 **Repositório:** https://github.com/airtonosj/ordenacao-airton
 
 ## Sobre o projeto
@@ -181,7 +181,7 @@ no `test_basic` e no `bench.c`. Não há warnings mantidos a justificar.
 
 ## Vídeo de defesa
 
-Link do vídeo: (a preencher)
+Link do vídeo: https://youtu.be/S35C7nXxZLc
 
 ## Divisão de tarefas
 
